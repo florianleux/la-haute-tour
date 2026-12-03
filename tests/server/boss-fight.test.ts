@@ -216,32 +216,24 @@ describe('combat de boss', () => {
         await db.insert(bossKeys).values({ userId: player.id, floor: 1, obtainedAt: NOW })
       })
 
-      it('pose la première clé : une serrure allumée, la porte reste verrouillée', async () => {
+      it('pose sa clé : la porte se déverrouille pour l\'équipe, « Ouvrir » tout de suite', async () => {
         const state = await place()
 
-        expect(state.door).toEqual({ unlocked: false, opened: false, hasKey: false, keyHolders: ['gandalf'], spot: 'door', bossAttemptNumber: 0 })
-      })
-
-      it('pose la deuxième clé : la porte se déverrouille, « Ouvrir » tout de suite', async () => {
-        await teammate('frodon')
-
-        expect((await place()).door).toEqual({ unlocked: true, opened: false, hasKey: false, keyHolders: ['frodon', 'gandalf'], spot: 'door', bossAttemptNumber: 0 })
+        expect(state.door).toEqual({ unlocked: true, opened: false, hasKey: false, keyHolders: ['gandalf'], spot: 'door', bossAttemptNumber: 0 })
         expect((await open()).door).toMatchObject({ opened: true })
       })
 
       it('déverrouille la porte pour le coéquipier qui arrive sans clé', async () => {
         await db.delete(bossKeys)
         await teammate('frodon')
-        await teammate('sam')
 
-        expect((await readGameState(db, await reload(), tick())).door).toEqual({ unlocked: true, opened: false, hasKey: false, keyHolders: ['frodon', 'sam'], spot: 'door', bossAttemptNumber: 0 })
+        expect((await readGameState(db, await reload(), tick())).door).toEqual({ unlocked: true, opened: false, hasKey: false, keyHolders: ['frodon'], spot: 'door', bossAttemptNumber: 0 })
       })
 
       it('laisse sa clé stockée, sans effet, devant une porte déjà déverrouillée', async () => {
         await teammate('frodon')
-        await teammate('sam')
 
-        expect((await place()).door).toMatchObject({ unlocked: true, hasKey: true, keyHolders: ['frodon', 'sam'] })
+        expect((await place()).door).toMatchObject({ unlocked: true, hasKey: true, keyHolders: ['frodon'] })
         expect((await db.select().from(bossKeys).where(eq(bossKeys.userId, player.id)))[0]!.placedAt).toBeNull()
       })
 
@@ -277,13 +269,12 @@ describe('combat de boss', () => {
         expect(await db.select().from(bossKeys)).toEqual([expect.objectContaining({ placedAt: NOW })])
       })
 
-      it('ne pose pas de troisième clé, même sur un état périmé', async () => {
+      it('ne pose pas de deuxième clé, même sur un état périmé', async () => {
         await teammate('frodon')
-        await teammate('sam')
 
         await placeKeyIfRoom(db, await reload(), NOW)
 
-        expect(await db.select().from(bossKeys).where(isNotNull(bossKeys.placedAt))).toHaveLength(2)
+        expect(await db.select().from(bossKeys).where(isNotNull(bossKeys.placedAt))).toHaveLength(1)
       })
     })
 

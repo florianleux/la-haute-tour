@@ -19,9 +19,9 @@
       v-else
       :key="arrivals"
       :door="door"
-      :keys-placed="keysPlaced"
+      :key-placed="keyPlaced"
       :has-key="hasKey"
-      :unlocked="arrival.solo || keysPlaced >= door.keyholes.length"
+      :unlocked="arrival.solo || keyPlaced"
       :opened="opened"
       @place-key="placeKey"
       @open-door="opened = true"
@@ -45,12 +45,12 @@
 // côté serveur (#34 à #44). Une route pour toutes les portes : /test/door/1
 // montre la Porte de la Lune, un étage sans porte au catalogue répond 404.
 //
-// Un onglet par arrivée possible (SCENARIOS) : clés déjà posées par l'équipe,
+// Un onglet par arrivée possible (SCENARIOS) : clé déjà posée par l'équipe ou non,
 // clé ou non dans l'inventaire du joueur, joueur sans équipe, porte déjà
 // ouverte par lui. Poser sa clé et ouvrir se rejouent ensuite sur place. Entrer
 // et Redescendre remettent le scénario : une nouvelle arrivée, la porte remontée
 // de zéro (battants fermés, plongée annulée), sans battants qui se referment
-// sous les yeux. Admin seulement. Voir specs/boss.md#porte-à-deux-clés.
+// sous les yeux. Admin seulement. Voir specs/boss.md#porte-à-clé.
 //
 // Entrer enchaîne les trois phases du boss : l'introduction de l'étage
 // (BossIntro) s'il en a une au catalogue, puis le banc du combat.
@@ -72,8 +72,8 @@ const door: BossDoorEntry = BOSS_DOORS[floor] ?? noDoor()
 interface Arrival {
   id: string
   label: string
-  /** Clés déjà posées par l'équipe. */
-  keysPlaced: number
+  /** L'équipe a déjà posé sa clé. */
+  keyPlaced: boolean
   /** Le joueur a une clé dans son inventaire. */
   hasKey: boolean
   /** Joueur sans équipe : porte déverrouillée sans clé. */
@@ -83,14 +83,12 @@ interface Arrival {
 }
 
 const SCENARIOS: Arrival[] = [
-  { id: 'none-key', label: '0 posée · clé', keysPlaced: 0, hasKey: true, solo: false, opened: false },
-  { id: 'none', label: '0 posée · sans clé', keysPlaced: 0, hasKey: false, solo: false, opened: false },
-  { id: 'one-key', label: '1 posée · clé', keysPlaced: 1, hasKey: true, solo: false, opened: false },
-  { id: 'one', label: '1 posée · sans clé', keysPlaced: 1, hasKey: false, solo: false, opened: false },
-  { id: 'two-key', label: '2 posées · clé', keysPlaced: 2, hasKey: true, solo: false, opened: false },
-  { id: 'two', label: '2 posées · sans clé', keysPlaced: 2, hasKey: false, solo: false, opened: false },
-  { id: 'solo', label: 'Sans équipe', keysPlaced: 0, hasKey: false, solo: true, opened: false },
-  { id: 'opened', label: 'Déjà ouverte', keysPlaced: 2, hasKey: false, solo: false, opened: true },
+  { id: 'key', label: 'Verrouillée · clé', keyPlaced: false, hasKey: true, solo: false, opened: false },
+  { id: 'none', label: 'Verrouillée · sans clé', keyPlaced: false, hasKey: false, solo: false, opened: false },
+  { id: 'placed', label: 'Clé posée · clé', keyPlaced: true, hasKey: true, solo: false, opened: false },
+  { id: 'placed-none', label: 'Clé posée · sans clé', keyPlaced: true, hasKey: false, solo: false, opened: false },
+  { id: 'solo', label: 'Sans équipe', keyPlaced: false, hasKey: false, solo: true, opened: false },
+  { id: 'opened', label: 'Déjà ouverte', keyPlaced: true, hasKey: false, solo: false, opened: true },
 ]
 
 const scenario = ref(SCENARIOS[0]!.id)
@@ -102,7 +100,7 @@ const opened = ref(arrival.value.opened)
 /** Chaque remise du scénario remonte la porte, comme une arrivée. */
 const arrivals = ref(0)
 
-const keysPlaced = computed(() => arrival.value.keysPlaced + Number(placed.value))
+const keyPlaced = computed(() => arrival.value.keyPlaced || placed.value)
 const hasKey = computed(() => arrival.value.hasKey && !placed.value)
 
 function reset(): void {

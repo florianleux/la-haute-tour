@@ -26,7 +26,7 @@ Document de travail. Bribes posées par Flo, mises en forme et développées par
 ## Étages
 
 - Chaque étage (1 à 6) porte un **nom d'objet céleste**, en gradation d'échelle.
-- Sa **porte** porte le nom de l'étage suivant (ex. la porte de l'étage 1 s'appelle la Porte de la Lune). C'est la porte du boss de [`boss.md`](./boss.md#porte-à-deux-clés) (`bossDoor`, à deux clés) : le boss de l'étage se tient derrière, et le battre ouvre l'étage suivant (l'étage 2, Lune).
+- Sa **porte** porte le nom de l'étage suivant (ex. la porte de l'étage 1 s'appelle la Porte de la Lune). C'est la porte du boss de [`boss.md`](./boss.md#porte-à-clé) (`bossDoor`, à clé) : le boss de l'étage se tient derrière, et le battre ouvre l'étage suivant (l'étage 2, Lune).
 - La porte du dernier étage (6), la **Porte de l'Univers**, ne mène pas à un étage 7 (le jeu a 6 étages fixes, voir `spec.md`) : derrière elle, le boss de l'étage 6, puis le **super boss final** (un 7ème boss, sans porte ni étage propre), puis la sortie de la Tour — fin du jeu.
 
 | Étage | Nom | Type d'objet | Porte |

@@ -51,7 +51,7 @@ export function campObjects({ team, volumen, spellbook, mushroom }: CampContents
 
 /**
  * Ce que le poster du camp dit de la porte dont le joueur est redescendu,
- * nommée au catalogue des portes : la clé qui manque, ou la porte
+ * nommée au catalogue des portes : la clé qu'elle attend, ou la porte
  * déverrouillée. Les noms des poseurs (`keyHolders`) ne s'affichent pas
  * encore, comme sur la porte. Voir specs/boss.md#attendre-au-camp.
  */
@@ -62,7 +62,5 @@ export function campDoorLine(door: DoorView, floor: number): string {
     return `${name} est déverrouillée, tu peux maintenant l'ouvrir.`
   }
 
-  return door.keyHolders.length
-    ? `${name} attend toujours sa deuxième clé.`
-    : `${name} attend toujours ses deux clés.`
+  return `${name} attend toujours sa clé.`
 }
