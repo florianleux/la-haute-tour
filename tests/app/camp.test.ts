@@ -30,7 +30,7 @@ describe('objets du camp', () => {
   })
 })
 
-// specs/boss.md#attendre-au-camp : la porte nommée, les clés qui manquent, sans les poseurs.
+// specs/boss.md#attendre-au-camp : la porte nommée, la clé qui manque, sans le poseur.
 describe('la cueillette du Champignon', () => {
   it('attend le troisième clic d un triple clic', () => {
     expect(picksMushroom(1)).toBe(false)
@@ -44,19 +44,18 @@ describe('la cueillette du Champignon', () => {
 })
 
 describe('porte vue du camp', () => {
-  const door = { unlocked: false, opened: false, hasKey: false, keyHolders: ['frodon'], spot: 'camp' as const, bossAttemptNumber: 0 }
+  const door = { unlocked: false, opened: false, hasKey: false, keyHolders: [], spot: 'camp' as const, bossAttemptNumber: 0 }
 
-  it('dit la clé qui manque, sans nommer les poseurs', () => {
-    expect(campDoorLine(door, 1)).toBe('La Porte de la Lune attend toujours sa deuxième clé.')
-    expect(campDoorLine({ ...door, keyHolders: [] }, 1)).toBe('La Porte de la Lune attend toujours ses deux clés.')
+  it('dit la clé qui manque', () => {
+    expect(campDoorLine(door, 1)).toBe('La Porte de la Lune attend toujours sa clé.')
   })
 
   it('dit la porte déverrouillée', () => {
-    expect(campDoorLine({ ...door, unlocked: true, keyHolders: ['frodon', 'sam'] }, 1))
+    expect(campDoorLine({ ...door, unlocked: true, keyHolders: ['frodon'] }, 1))
       .toBe('La Porte de la Lune est déverrouillée, tu peux maintenant l\'ouvrir.')
   })
 
   it('dit « la porte » à un étage qui n a pas encore la sienne', () => {
-    expect(campDoorLine({ ...door, keyHolders: [] }, 6)).toBe('La porte attend toujours ses deux clés.')
+    expect(campDoorLine(door, 6)).toBe('La porte attend toujours sa clé.')
   })
 })

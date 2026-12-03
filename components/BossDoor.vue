@@ -28,9 +28,9 @@
              joueur, chacun sur son bord extérieur. Ils s'effacent avant la fin
              du mouvement, sans jamais approcher 90°. Le verso n'est pas le
              recto : la silhouette du battant, en bois sombre.
-             Chaque battant porte sa serrure : la clé posée y paraît, et
-             « Ouvrir » la tourne d'un quart de tour (la gauche vers la gauche,
-             la droite vers la droite) avant que les battants ne s'écartent.
+             Chaque battant porte sa serrure ; la clé posée paraît dans celle du
+             premier, et « Ouvrir » la tourne d'un quart de tour vers son bord
+             avant que les battants ne s'écartent. La seconde reste vide.
              Les noms des poseurs (ADR 0008) ne s'affichent pas
              encore : choix de Flo.
              Le fondu est sur chaque face (LEAF_FADE), pas sur le battant : une
@@ -57,7 +57,8 @@
               :style="{ maskImage: `url(${leaf.image})` }"
             />
             <!-- La clé paraît quand on la pose ; « Ouvrir » la tourne, puis
-                 elle s'efface avec son battant. -->
+                 elle s'efface avec son battant. Seul le premier battant la
+                 reçoit. -->
             <img
               :src="door.key"
               alt=""
@@ -65,7 +66,7 @@
               :class="[
                 leaf.keyhole,
                 opened ? ['motion-safe:[transition:rotate_600ms,opacity_500ms_ease-in_2600ms]', leaf.swing.turn, 'opacity-0'] : 'motion-safe:transition-opacity motion-safe:duration-[600ms]',
-                leaf.index >= keysPlaced && 'opacity-0',
+                (leaf.index > 0 || !keyPlaced) && 'opacity-0',
               ]"
             >
           </div>
@@ -114,7 +115,7 @@
 </template>
 
 <script setup lang="ts">
-// L'écran de porte du boss (specs/boss.md#porte-à-deux-clés), le même pour
+// L'écran de porte du boss (specs/boss.md#porte-à-clé), le même pour
 // toutes les portes : seule l'entrée de BOSS_DOORS change d'un étage à l'autre.
 // Il n'affiche que ce qu'on lui donne ; la règle (qui peut poser, quand la
 // porte s'ouvre) reste au serveur. Banc : pages/test/door/[floor].vue.
@@ -125,11 +126,11 @@ import { prefersReducedMotion, wait } from '~~/utils/motion'
 
 const props = defineProps<{
   door: BossDoorEntry
-  /** Combien de clés l'équipe a posées : 0 à 2, une serrure allumée par clé. */
-  keysPlaced: number
+  /** L'équipe a posé sa clé : elle paraît dans la serrure du premier battant. */
+  keyPlaced: boolean
   /** Le joueur a une clé à poser. */
   hasKey: boolean
-  /** Porte déverrouillée : deux clés posées, ou joueur sans équipe. */
+  /** Porte déverrouillée : une clé posée, ou joueur sans équipe. */
   unlocked: boolean
   /** Porte ouverte : le joueur a cliqué « Ouvrir », ses battants sont écartés. */
   opened: boolean
@@ -228,8 +229,8 @@ const dialog = computed((): DoorDialog | null => {
   }
   if (stage.value === 'unlocked') {
     return {
-      remark: props.keysPlaced >= props.door.keyholes.length
-        ? 'Les deux clés sont dans leurs serrures. Plus rien ne retient cette porte.'
+      remark: props.keyPlaced
+        ? 'La clé est dans sa serrure. Plus rien ne retient cette porte.'
         : 'Aucune serrure ne retient cette porte. Elle n\'attend que moi.',
       gestures: [{ label: 'Ouvrir', run: () => emit('openDoor') }],
     }
@@ -244,15 +245,10 @@ const dialog = computed((): DoorDialog | null => {
   }
 })
 
-/** Devant la porte verrouillée : combien de clés manquent, et s'il peut en poser une. */
+/** Devant la porte verrouillée : s'il peut poser sa clé, ou attendre sa guilde. */
 function lockedRemark(): string {
-  if (props.keysPlaced === 0) {
-    return props.hasKey
-      ? 'Mmmh, il semble qu\'il faille DEUX clés pour ouvrir cette porte. Je peux poser la mienne, mais je devrai attendre quelqu\'un de ma guilde.'
-      : 'Mmmh, il semble qu\'il faille DEUX clés pour ouvrir cette porte, et je n\'en ai aucune. Je devrais attendre quelqu\'un de ma guilde.'
-  }
   return props.hasKey
-    ? 'Une clé est déjà dans sa serrure. Avec la mienne, cette porte devrait céder.'
-    : 'Une clé est dans sa serrure, il en manque une deuxième. Je devrais attendre quelqu\'un de ma guilde.'
+    ? 'Mmmh, cette porte est verrouillée. Ma clé devrait la faire céder.'
+    : 'Mmmh, cette porte est verrouillée, et je n\'ai pas de clé. Je devrais attendre quelqu\'un de ma guilde.'
 }
 </script>

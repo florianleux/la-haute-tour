@@ -270,7 +270,7 @@ export interface GameState {
 
 /** La porte du boss telle que le joueur la trouve. */
 export interface DoorView {
-  /** Deux clés posées par l'équipe ; toujours vrai pour un joueur sans équipe. */
+  /** Une clé posée par l'équipe ; toujours vrai pour un joueur sans équipe. */
   unlocked: boolean
   /** Ouverte par ce joueur-là (`openDoor`). */
   opened: boolean
@@ -1514,7 +1514,7 @@ export async function openPlayerChest(
 
 /**
  * La porte du boss de ce joueur. Déverrouillée pour qui n'a pas d'équipe ;
- * pour une équipe, dès que deux clés sont posées, et pour de bon.
+ * pour une équipe, dès qu'une clé est posée, et pour de bon.
  */
 function doorView({ user, hasKey, keyHolders }: PlayerSnapshot): DoorView {
   const unlocked = user.team === null || keyHolders.length >= KEYS_TO_UNLOCK

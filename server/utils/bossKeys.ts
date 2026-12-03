@@ -6,12 +6,11 @@ import type { Database } from '../db/client'
 import type { User } from '../db/schema'
 
 /**
- * Toujours deux clés, quelle que soit la taille de l'équipe : le serveur
- * déverrouille la porte à ce compte. Le client n'en a pas besoin — la porte lui
- * arrive déjà dite déverrouillée ou non, et le poster du camp écrit ses deux
- * clés en toutes lettres (utils/camp.ts). Voir specs/boss.md#porte-à-deux-clés.
+ * Une seule clé, quelle que soit la taille de l'équipe : la première posée
+ * déverrouille la porte pour tous. Le client n'en a pas besoin — la porte lui
+ * arrive déjà dite déverrouillée ou non. Voir specs/boss.md#porte-à-clé.
  */
-export const KEYS_TO_UNLOCK = 2
+export const KEYS_TO_UNLOCK = 1
 
 /**
  * La clé du joueur qui attend sa serrure : celle de son étage, pas encore
@@ -70,10 +69,10 @@ export function keyHoldersQuery(db: Database, userId: number): KeyHoldersQuery {
 
 /**
  * Poser la clé du joueur dans une serrure de la porte de son équipe. Une seule
- * écriture, gardée par ce qu'elle vérifie : la clé pas encore posée, et moins
- * de deux clés déjà posées — comptées par la requête même qui les nomme. Deux
- * requêtes simultanées ne posent ainsi ni deux fois la même clé, ni une
- * troisième. Sans équipe, rien ne se compte : la porte est déjà déverrouillée.
+ * écriture, gardée par ce qu'elle vérifie : la clé pas encore posée, et aucune
+ * clé déjà posée — comptée par la requête même qui les nomme. Deux requêtes
+ * simultanées ne posent ainsi ni deux fois la même clé, ni une deuxième.
+ * Sans équipe, rien ne se compte : la porte est déjà déverrouillée.
  * Voir specs/boss.md#poser-la-clé.
  */
 export async function placeKeyIfRoom(db: Database, player: User, now: Date): Promise<void> {

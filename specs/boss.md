@@ -1,6 +1,6 @@
 # Boss
 
-> **En partie implémenté.** Le combat (#34) existe : épreuves tirées et jugées par le serveur, victoire qui franchit le palier, défaite qui mène à l'attente, sans rattrapage. Les paliers de difficulté et le passage automatique aussi (#35) : le combat N sert les 10 drapeaux du combat N, et le 6e combat perdu franchit le palier. La porte retenue (#137) aussi, et les clés : l'admin en donne une (#138), le joueur la pose, deux clés déverrouillent la porte pour l'équipe (#139), « Redescendre » au camp, position retenue (#140), le camp en attente de porte, qui compte les clés et offre « Remonter » (#141), et la défaite qui attend au camp avant de remonter, comme la dernière vie perdue sur la dernière question qui mène droit à la porte (#143). Les reliques aussi (#40), Objets de l'Inventaire, l'introduction jouée une seule fois (#39), la relecture de l'état devant la porte et au camp (#142), et le loot forcé de la clé (#38). Pas encore : le profil qui distingue un combat (#36 : une tentative de combat, sans question vue, ne s'écrit pas). Les étages 2 à 6 rejouent Julien Le Perse en attendant leur boss.
+> **En partie implémenté.** Le combat (#34) existe : épreuves tirées et jugées par le serveur, victoire qui franchit le palier, défaite qui mène à l'attente, sans rattrapage. Les paliers de difficulté et le passage automatique aussi (#35) : le combat N sert les 10 drapeaux du combat N, et le 6e combat perdu franchit le palier. La porte retenue (#137) aussi, et les clés : l'admin en donne une (#138), le joueur la pose, une clé déverrouille la porte pour l'équipe (#139, une seule clé depuis le 2026-12-03), « Redescendre » au camp, position retenue (#140), le camp en attente de porte, qui dit la clé attendue et offre « Remonter » (#141), et la défaite qui attend au camp avant de remonter, comme la dernière vie perdue sur la dernière question qui mène droit à la porte (#143). Les reliques aussi (#40), Objets de l'Inventaire, l'introduction jouée une seule fois (#39), la relecture de l'état devant la porte et au camp (#142), et le loot forcé de la clé (#38). Pas encore : le profil qui distingue un combat (#36 : une tentative de combat, sans question vue, ne s'écrit pas). Les étages 2 à 6 rejouent Julien Le Perse en attendant leur boss.
 
 Chaque étage se termine par un boss. Battu, il ouvre le suivant. Contrairement
 aux questions du deck, chaque boss est un mini-jeu propre — le cadre ci-dessous
@@ -89,13 +89,14 @@ vies pleines — comme les combats suivants, pas de vies héritées dans ce cas.
 
 Une contestation acceptée pendant l'attente d'un combat ajoute sa vie (Justice divine) aux vies pleines du combat suivant. Voir [`validation.md`](./validation.md#effet-sur-le-joueur).
 
-## Porte à deux clés
+## Porte à clé
 
-Le boss est derrière une porte (`bossDoor`) à deux clés, à l'échelle de
-l'**équipe** (`team`) : il faut que deux membres de la même équipe l'atteignent,
-chacun posant sa clé, pour la déverrouiller.
+Le boss est derrière une porte (`bossDoor`) à clé, à l'échelle de
+l'**équipe** (`team`) : le premier membre de l'équipe qui l'atteint et pose sa
+clé la déverrouille.
 
-- **Toujours 2 clés**, quelle que soit la taille de l'équipe.
+- **Une seule clé**, quelle que soit la taille de l'équipe. Elle paraît dans la
+  serrure du premier battant ; celle du second reste vide, du décor.
 - Une fois déverrouillée, la porte le reste **définitivement** pour toute
   l'équipe — les membres qui arrivent après n'ont plus besoin de clé.
 - **Joueur sans équipe** (dont l'admin) : il trouve la porte **déjà
@@ -106,7 +107,7 @@ chacun posant sa clé, pour la déverrouiller.
   **retenu par le serveur** : qui a déjà ouvert retrouve la porte ouverte, sans
   rejouer l'animation ; ses coéquipiers ouvrent chacun la leur.
 - **Porte verrouillée, déverrouillée et ouverte sont une seule et même phase**,
-  `bossDoor` : des champs (nombre de clés posées / porte déverrouillée / porte
+  `bossDoor` : des champs (clé posée / porte déverrouillée / porte
   ouverte par le joueur) distinguent les écrans, pas des phases — même
   précédent que le coffre, porté comme champ dans le verdict plutôt que comme
   phase à part.
@@ -128,8 +129,8 @@ chacun posant sa clé, pour la déverrouiller.
   tant qu'elle n'est pas posée. Son image et son nom d'Objet vivent au
   catalogue des portes (`keyItem`).
 - Si le joueur ne réussit aucun coffre de loot après 50 % avant la fin de
-  l'étage, il n'a pas de clé cette ascension — il compte alors sur deux
-  coéquipiers qui en ont une.
+  l'étage, il n'a pas de clé cette ascension — il compte alors sur un
+  coéquipier qui en a une.
 - Une clé obtenue alors que la porte est déjà déverrouillée **reste acquise,
   inutile — mais se stocke quand même**, dans une **table dédiée**, à part des
   sorts en poche (`pocketSpells.spell` est un enum strict qui ne l'accepte
@@ -140,12 +141,12 @@ chacun posant sa clé, pour la déverrouiller.
 - **Action manuelle** (`placeKey`) : un choix de la fenêtre de dialogue de la porte,
   « Utiliser la clé de la Lune » (le nom de la clé suit celui de la porte),
   pas automatique à l'arrivée.
-- **Cet écran nomme qui a déjà posé sa clé.** Nouvelle exception à l'anonymat
+- **Cet écran nomme qui a posé la clé.** Nouvelle exception à l'anonymat
   des coéquipiers (`equipes.md`), au même titre que le journal des Sorts : la
-  porte est une action coopérative, le joueur doit savoir qui il attend, pas
-  seulement combien. Voir [ADR 0008](../docs/adr/0008-la-porte-du-boss-nomme-qui-a-pose-sa-cle.md).
+  porte est une action coopérative, le joueur sait à quel coéquipier il doit la
+  porte déverrouillée. Voir [ADR 0008](../docs/adr/0008-la-porte-du-boss-nomme-qui-a-pose-sa-cle.md).
   **Pas encore affiché** : l'état de jeu sert les noms (`keyHolders`), mais la porte et le
-  camp ne montrent pour l'instant que les clés posées dans leurs serrures (choix de design
+  camp ne montrent pour l'instant que la clé posée dans sa serrure (choix de design
   du 2026-10-25). La règle reste, l'affichage viendra.
 
 ### Arriver devant la porte
@@ -154,9 +155,8 @@ Le joueur qui finit l'étage arrive devant la porte. Ce qu'il y trouve :
 
 | Porte à son arrivée | Il a une clé | Ce qu'il fait |
 |---|---|---|
-| Verrouillée, 0 clé posée | oui | Pose sa clé (1 sur 2), puis **Redescendre** |
-| Verrouillée, 0 ou 1 clé posée | non | Voit combien de clés sont posées, puis **Redescendre** |
-| Verrouillée, 1 clé posée | oui | Pose sa clé, la porte se déverrouille : **Ouvrir**, puis **Entrer** |
+| Verrouillée | oui | Pose sa clé, la porte se déverrouille : **Ouvrir**, puis **Entrer** |
+| Verrouillée | non | Attend la clé d'un coéquipier : **Redescendre** |
 | Déverrouillée | oui ou non | **Ouvrir**, puis **Entrer**. Sa clé reste stockée, sans effet |
 | Déjà ouverte par lui | — | **Entrer** |
 | Sans équipe | — | Porte déjà déverrouillée : **Ouvrir**, puis **Entrer** |
@@ -169,9 +169,8 @@ Le joueur qui finit l'étage arrive devant la porte. Ce qu'il y trouve :
 - Porte verrouillée, le joueur **redescend** au camp (`descendToCamp`). Il n'y a
   pas d'écran d'attente devant la porte.
 - Le camp dit l'état de la porte, nommée (« La Porte de la Lune attend
-  toujours sa deuxième clé. », « … ses deux clés. », « … est déverrouillée,
-  tu peux maintenant l'ouvrir. »), et **qui** a posé les clés (le camp
-  nomme comme la porte, voir ADR 0008 — pas encore affiché, comme sur la
+  toujours sa clé. », « … est déverrouillée, tu peux maintenant l'ouvrir. »),
+  et, porte déverrouillée, **qui** a posé la clé (le camp nomme comme la porte, voir ADR 0008 — pas encore affiché, comme sur la
   porte).
 - Le bouton **« Remonter »** (`climbToDoor`) du camp ne s'active que porte
   déverrouillée. Il ramène devant la porte, où « Ouvrir » (ou « Entrer », s'il
@@ -186,7 +185,7 @@ Le joueur qui finit l'étage arrive devant la porte. Ce qu'il y trouve :
 - **Entre deux combats** : défaite, attente au camp, puis « Remonter » face à
   la porte qu'il a déjà ouverte, et « Entrer ». Pas de rattrapage : l'attente
   échue le laisse au camp, vies rendues.
-- **Une guilde qui n'aura jamais deux clés** : cas accepté, aucun geste admin
+- **Une guilde qui n'aura jamais de clé** : cas accepté, aucun geste admin
   pour déverrouiller une porte.
 
 ### Les portes de tous les étages
@@ -195,8 +194,8 @@ Un seul écran de porte sert les 6 étages. Ce qui change d'une porte à
 l'autre vit au **catalogue des portes** (`bossDoors`, dans
 `utils/bossDoors.ts`) : nom, nom de la clé, illustration (sous `public/images/boss/<étage>/`),
 position des deux serrures. Les hublots, chaînes et autres détails de
-l'illustration sont du décor. Banc de design : `/test/door/<étage>`, avec 0,
-1 ou 2 clés déjà posées.
+l'illustration sont du décor. Banc de design : `/test/door/<étage>`, sans clé
+posée ou avec la clé posée.
 
 ## Contenu des épreuves — pas d'aléatoire
 
@@ -314,7 +313,7 @@ Tous faits :
   transitions.
 - **`ecrans.md`** : nouveaux écrans (porte, introduction/dialogue de boss,
   combat).
-- **`equipes.md`** : la porte à deux clés comme nouvel usage de l'équipe, en
+- **`equipes.md`** : la porte à clé comme nouvel usage de l'équipe, en
   plus du ciblage des Sorts.
 - **`bonus.md`** (coffre de loot) : le tirage forcé de la clé à partir de 50 %
   de l'étage comme exception au tableau sort 95 % / Mimic 5 %.

@@ -3,7 +3,7 @@
 Le jeu était solo, puis les Sorts l'ont ouvert aux autres. Encore faut-il savoir
 qui est « l'autre » : un sort se lance sur un **allié** ou sur un **ennemi**, et
 ces deux mots ne désignent personne tant qu'une appartenance n'existe pas. La
-porte à deux clés d'un boss en dépend tout autant : sans équipe, personne à
+porte à clé d'un boss en dépend tout autant : sans équipe, personne à
 attendre pour l'ouvrir. C'est tout ce que ce document apporte — la donnée dont
 la magie noire et la porte du boss dépendent, et rien de plus.
 
@@ -64,22 +64,22 @@ ni allié ni ennemi parmi les vivants. La règle vit dans la relation elle-même
 plutôt que dans le seul tirage : c'est le lien qu'on veut inexistant, et tout ce
 qui le lira en hérite. Voir [`admin.md`](./admin.md#joueurs-test).
 
-## Porte à deux clés
+## Porte à clé
 
 Deuxième usage de l'équipe, indépendant du ciblage des Sorts : le boss de
-chaque étage est derrière une porte que deux membres d'une même équipe doivent
-ouvrir, chacun posant sa clé. Un joueur sans équipe trouve la porte déjà
+chaque étage est derrière une porte verrouillée : la première clé qu'un membre de
+l'équipe y pose la déverrouille pour tous. Un joueur sans équipe trouve la porte déjà
 ouverte et affronte le boss seul dès qu'il l'atteint — même règle que pour le
 PvP : personne à attendre, personne à qui il doive quelque chose.
 
 **Deuxième fissure dans l'anonymat des coéquipiers**, du même type que le
-journal des Sorts (voir plus bas) : l'écran de porte fermée, et le camp qui
-l'attend, **nomment** qui a déjà posé sa clé — une action accomplie qui vous concerne, jamais une
+journal des Sorts (voir plus bas) : l'écran de porte, et le camp qui
+l'attend, **nomment** qui a posé la clé de l'équipe — une action accomplie qui vous concerne, jamais une
 progression que ce coéquipier n'a pas choisi de montrer. Voir
-[`boss.md`](./boss.md#porte-à-deux-clés) et
+[`boss.md`](./boss.md#porte-à-clé) et
 [ADR 0008](../docs/adr/0008-la-porte-du-boss-nomme-qui-a-pose-sa-cle.md).
 Pas encore affiché à l'écran : la porte et le camp ne montrent pour l'instant
-que le nombre de clés posées.
+que la clé posée dans sa serrure.
 
 ## Le joueur sans équipe
 
@@ -153,4 +153,4 @@ gagner.
 
 *Amende [`bonus.md`](./bonus.md) (catégories de cible, tirage) et
 [`admin.md`](./admin.md) (assignation). Amendée par [`boss.md`](./boss.md)
-(porte à deux clés).*
+(porte à clé).*

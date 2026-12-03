@@ -50,6 +50,8 @@ export interface BossDoorEntry {
    * Ses deux serrures, gauche puis droite, chacune sur son battant : le centre
    * et la largeur de la clé qu'on y pose, en classes Tailwind (`left-[x%]
    * top-[y%] w-[w%]`) en % du battant. La clé suit ainsi le battant qui pivote.
+   * Seule la première reçoit la clé de l'équipe ; la seconde est du décor,
+   * gardée pour la symétrie des battants.
    */
   keyholes: [string, string]
 }

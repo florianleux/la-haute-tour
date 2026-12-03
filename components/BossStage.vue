@@ -18,7 +18,7 @@
     <BossDoor
       v-else
       :door="stage.door"
-      :keys-placed="door.keyHolders.length"
+      :key-placed="door.keyHolders.length > 0"
       :has-key="door.hasKey"
       :unlocked="door.unlocked"
       :opened="opened"
