@@ -67,14 +67,14 @@
       <div class="flex flex-wrap items-center gap-x-8 gap-y-3">
         <div class="flex items-center gap-2">
           <img
-            v-for="(item, index) in player.items"
+            v-for="(icon, index) in bagIcons"
             :key="index"
-            :src="itemLabel(item).image"
-            :alt="itemLabel(item).name"
-            :title="itemLabel(item).name"
+            :src="icon.image"
+            :alt="icon.name"
+            :title="icon.name"
             class="size-6 object-contain"
           >
-          <span v-if="!player.items.length" class="text-slate-500">Sac vide</span>
+          <span v-if="!bagIcons.length" class="text-slate-500">Sac vide</span>
         </div>
         <div class="flex items-center gap-2.5">
           <div
@@ -105,6 +105,7 @@ import { TEAM_IDS } from '~~/shared/utils/teams'
 import type { TeamId } from '~~/shared/utils/teams'
 import type { PlayerCard } from '~~/server/utils/players'
 import type { MenuItem } from '~/components/ui/BaseMenu.vue'
+import type { ItemLabel } from '~/utils/items'
 
 /**
  * Une ligne du tableau : un Discord ID, avec ce que la whitelist et le compte
@@ -138,6 +139,19 @@ const props = defineProps<{
 defineEmits<{ act: [PlayerAction] }>()
 
 const player = computed(() => props.row.player)
+
+/**
+ * Ce que l'admin voit du sac : ses Objets, puis la clé du boss de son étage
+ * s'il l'a, posée ou non — elle vit hors du sac, en `boss_keys`. Même ordre
+ * que l'Inventaire du jeu.
+ */
+const bagIcons = computed((): ItemLabel[] => {
+  if (!player.value) {
+    return []
+  }
+  const icons = player.value.items.map(item => itemLabel(item))
+  return player.value.ownsKey ? [...icons, bossStageOf(player.value.floor).door.keyItem] : icons
+})
 
 const expanded = ref(false)
 
