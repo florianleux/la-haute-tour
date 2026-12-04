@@ -14,8 +14,11 @@ import {
   openDispute,
   pendingDisputes,
   settleDispute,
+  settledDisputes,
 } from '../../server/utils/disputes'
 import { readGameState, serveNextQuestion, submitAnswer } from '../../server/utils/game'
+import { unreadNotices } from '../../server/utils/notices'
+import { removeQuestion } from '../../server/utils/questions'
 import { rulesForFloor } from '../../server/utils/rules'
 import { createPlayer, createQuestion, createTestDatabase, loadPlayer } from '../helpers/db'
 import { installNitroGlobals } from '../helpers/nitro'
@@ -170,6 +173,74 @@ describe('contestation', () => {
       await settleDispute(db, dispute.id, 'rejected', NOW)
 
       expect(await pendingDisputes(db)).toEqual([])
+    })
+  })
+
+  describe('historique admin', () => {
+    it('montre les verdicts rendus, le plus récent en tête, sans ceux en attente', async () => {
+      for (const statement of ['Une ?', 'Deux ?', 'Trois ?']) {
+        await createQuestion(db, { statement, accepted: ['Bordeaux'] })
+      }
+      const first = await play('Toulouse')
+      const second = await play('Lyon')
+      const third = await play('Nantes')
+      for (const questionId of [first, second, third]) {
+        await openDispute(db, await reload(), questionId, NOW)
+      }
+      const opened = await db.select().from(disputes)
+      const idOf = (questionId: string): number => opened.find(row => row.questionId === questionId)!.id
+      const later = new Date(NOW.getTime() + 60_000)
+
+      await settleDispute(db, idOf(first), 'rejected', NOW)
+      await settleDispute(db, idOf(second), 'accepted', later)
+
+      expect(await settledDisputes(db)).toEqual([
+        { id: idOf(second), username: 'gandalf', statement: expect.any(String), submittedAnswer: 'Lyon', verdict: 'accepted', settledAt: later.toISOString() },
+        { id: idOf(first), username: 'gandalf', statement: expect.any(String), submittedAnswer: 'Toulouse', verdict: 'rejected', settledAt: NOW.toISOString() },
+      ])
+    })
+  })
+
+  describe('question supprimée', () => {
+    it('garde le verdict rendu, énoncé et réponse compris, à l historique comme sur le poster', async () => {
+      await createQuestion(db, { statement: 'Capitale de la Gironde ?', accepted: ['Bordeaux'] })
+      await createQuestion(db, { statement: 'Autre ?', accepted: ['Bordeaux'] })
+      const questionId = await play('Toulouse')
+      await openDispute(db, await reload(), questionId, NOW)
+      const [dispute] = await db.select().from(disputes)
+      await settleDispute(db, dispute.id, 'rejected', NOW)
+      const statement = dispute.statement
+
+      await removeQuestion(db, questionId)
+
+      expect(await db.select().from(disputes)).toMatchObject([{ id: dispute.id, questionId: null, submittedAnswer: 'Toulouse' }])
+      expect(await settledDisputes(db)).toMatchObject([{ id: dispute.id, statement, submittedAnswer: 'Toulouse', verdict: 'rejected' }])
+      expect((await unreadNotices(db, await reload())).disputes).toMatchObject([{ id: dispute.id, statement, verdict: 'rejected' }])
+    })
+
+    it('emporte la contestation encore en attente', async () => {
+      await createQuestion(db, { accepted: ['Bordeaux'] })
+      await createQuestion(db, { accepted: ['Bordeaux'] })
+      const questionId = await play('Toulouse')
+      await openDispute(db, await reload(), questionId, NOW)
+
+      await removeQuestion(db, questionId)
+
+      expect(await db.select().from(disputes)).toEqual([])
+    })
+
+    it('laisse contestables les autres erreurs du joueur', async () => {
+      for (const statement of ['Une ?', 'Deux ?', 'Trois ?']) {
+        await createQuestion(db, { statement, accepted: ['Bordeaux'] })
+      }
+      const gone = await play('Toulouse')
+      const kept = await play('Lyon')
+      await openDispute(db, await reload(), gone, NOW)
+      const [dispute] = await db.select().from(disputes)
+      await settleDispute(db, dispute.id, 'rejected', NOW)
+      await removeQuestion(db, gone)
+
+      expect(await disputableErrors(db, await reload())).toEqual([{ questionId: kept }])
     })
   })
 

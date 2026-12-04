@@ -136,7 +136,7 @@ describe('repartir de zéro', () => {
   }
 
   it('ne laisse aucune contestation à arbitrer sur la fiche', async () => {
-    await db.insert(disputes).values({ userId, questionId, status: 'pending', createdAt: NOW })
+    await db.insert(disputes).values({ userId, questionId, statement: 'Q ?', submittedAnswer: 'R', status: 'pending', createdAt: NOW })
 
     await resetPlayer(db, await loadPlayer(db, userId), NOW)
 
@@ -220,6 +220,8 @@ describe('repartir de zéro', () => {
     await db.insert(disputes).values({
       userId,
       questionId,
+      statement: 'Q ?',
+      submittedAnswer: 'R',
       status: 'rejected',
       createdAt: NOW,
       settledAt: NOW,

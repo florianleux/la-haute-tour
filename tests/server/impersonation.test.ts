@@ -161,7 +161,7 @@ describe('incarnation d un joueur test', () => {
       const questionId = await createQuestion(db, { statement: 'Ratée ?', accepted: ['oui'] })
       for (const userId of [playerId, testPlayerId]) {
         await markSeen(db, userId, questionId, { floor: 1, correct: false, submittedAnswer: 'non' })
-        await db.insert(disputes).values({ userId, questionId, status: 'pending' })
+        await db.insert(disputes).values({ userId, questionId, statement: 'Q ?', submittedAnswer: 'R', status: 'pending' })
       }
 
       const queue = await pendingDisputes(db)

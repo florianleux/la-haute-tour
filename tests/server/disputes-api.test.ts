@@ -85,7 +85,7 @@ describe('contestation par l API', () => {
     expect(await db.select().from(disputes)).toHaveLength(1)
   })
 
-  it('montre la file à l admin, puis la vide en arbitrant', async () => {
+  it('montre la file à l admin, puis la vide en arbitrant vers l historique', async () => {
     await openOne()
 
     const listed = await queue(apiRequest('http://test/disputes', adminCookie))
@@ -100,8 +100,9 @@ describe('contestation par l API', () => {
     ))
 
     expect(settled.status).toBe(200)
-    expect((await (await queue(apiRequest('http://test/disputes', adminCookie))).json()).disputes)
-      .toEqual([])
+    const after = await (await queue(apiRequest('http://test/disputes', adminCookie))).json()
+    expect(after.disputes).toEqual([])
+    expect(after.history).toMatchObject([{ id: pending[0].id, submittedAnswer: 'Bordo', verdict: 'accepted' }])
     expect((await loadPlayer(db, playerId)).lives).toBe(4)
   })
 

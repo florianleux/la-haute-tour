@@ -247,7 +247,7 @@ describe('Volumen', () => {
       const right = await createQuestion(db, { statement: 'Juste' })
       await markSeen(db, userId, right, { correct: true, seenAt: at(1) })
       const missed = await miss(userId, 'Fausse', at(2), 1)
-      await db.insert(disputes).values({ userId, questionId: missed })
+      await db.insert(disputes).values({ userId, questionId: missed, statement: 'Q ?', submittedAnswer: 'R' })
 
       const body = await (await log(apiRequest('http://test/question-log', await sessionCookieFor(userId)))).json()
 
