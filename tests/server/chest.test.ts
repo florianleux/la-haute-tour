@@ -218,23 +218,44 @@ describe('coffre de loot', () => {
       await db.insert(pocketSpells).values({ userId: player.id, spell: 'RESPITE', obtainedAt: NOW })
     })
 
+    /** Ne laisse au joueur qu'une vie : le Mimic la lui prendra. */
+    const lastLife = async (): Promise<void> => {
+      await db.update(users).set({ lives: 1 }).where(eq(users.id, player.id))
+    }
+
     // Voir specs/champignon.md.
-    it('dégrise le joueur intoxiqué', async () => {
+    it('dégrise le joueur intoxiqué qu il tue', async () => {
       await db.update(users).set({ intoxicated: true }).where(eq(users.id, player.id))
       await playLootQuestion('Bordeaux')
+      await lastLife()
 
       const state = await openPlayerChest(db, await reload(), NOW, givesMimic())
 
       expect(state.intoxicated).toBe(false)
     })
 
-    it('ne donne rien et vide la tentative d un coup', async () => {
+    it('ne donne rien et retire une seule vie', async () => {
+      await db.update(users).set({ intoxicated: true, streak: 7 }).where(eq(users.id, player.id))
       await playLootQuestion('Bordeaux')
 
       const state = await openPlayerChest(db, await reload(), NOW, givesMimic())
 
       expect(state.chest).toEqual({ opened: true, mimic: true, spell: null, key: false, item: null })
       expect(await stock()).toEqual([{ spell: 'RESPITE' }])
+      expect(state.lives).toBe(rules.lives - 1)
+      expect(state.phase).not.toBe('cooldown')
+      expect(state.cooldownUntil).toBeNull()
+      expect(state.intoxicated).toBe(true)
+      expect((await reload()).streak).toBe(0)
+      expect(state.unlocked).toEqual(['MIMIC_DEATH'])
+    })
+
+    it('tue le joueur à qui il ne restait qu une vie', async () => {
+      await playLootQuestion('Bordeaux')
+      await lastLife()
+
+      const state = await openPlayerChest(db, await reload(), NOW, givesMimic())
+
       expect(state.lives).toBe(0)
     })
 
@@ -244,6 +265,7 @@ describe('coffre de loot', () => {
         const questionId = await createQuestion(db, { statement, floor: 2 })
         await db.insert(missedPool).values({ userId: player.id, questionId, floor: 1, lastFailedAt: NOW })
       }
+      await lastLife()
 
       const state = await openPlayerChest(db, await reload(), NOW, givesMimic())
 
@@ -252,6 +274,7 @@ describe('coffre de loot', () => {
 
     it('envoie en attente comme une perte de dernière vie ordinaire', async () => {
       await playLootQuestion('Bordeaux')
+      await lastLife()
 
       const state = await openPlayerChest(db, await reload(), NOW, givesMimic())
 

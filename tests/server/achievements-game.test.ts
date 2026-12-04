@@ -319,7 +319,8 @@ describe('les succès en jeu', () => {
   describe('au coffre', () => {
     it('compte le Mimic comme une mort, et lui casse la série', async () => {
       // Un sort déjà sorti d'un coffre, toujours en poche : le Mimic peut attaquer.
-      await db.update(users).set({ streak: 12, lastChest: 'spell' }).where(eq(users.id, player.id))
+      // Une seule vie : le Mimic la prend, c'est une mort.
+      await db.update(users).set({ streak: 12, lastChest: 'spell', lives: 1 }).where(eq(users.id, player.id))
       await db.insert(pocketSpells).values({ userId: player.id, spell: 'RESPITE', obtainedAt: NOW })
       await grantQuill(db, player.id)
       await grantCrystalBall(db, player.id)

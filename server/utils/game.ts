@@ -7,7 +7,7 @@ import {
   bossFightState,
   canDrawRecovery,
   cooldownFields,
-  cooldownFrom,
+  mimicBite,
   FRESH_BOSS,
   isExpired,
   isLootQuestion,
@@ -1496,18 +1496,18 @@ export async function openPlayerChest(
     }, now), unlocked)
   }
 
-  // Le Mimic retire toutes les vies d'un coup, traité comme une perte de dernière
-  // vie ordinaire : l'attente démarre, et le verdict de la question — juste, elle
-  // l'était — reste lisible par-dessus. La série tombe avec les vies : « toute vie
-  // perdue casse la série » ne souffre pas d'exception, pas même celle-ci.
-  const cooldown = cooldownFields(cooldownFrom(rules, now), now)
-  const killed = { lives: 0, streak: 0, lastChest: 'mimic' as const, ...cooldown }
+  // Le verdict de la question — juste, elle l'était — reste lisible par-dessus,
+  // attente ou pas.
+  const bitten = mimicBite(snapshot.user, rules, now)
+  const died = bitten.lives === 0
 
-  await db.update(users).set(killed).where(eq(users.id, user.id))
+  await db.update(users).set(bitten).where(eq(users.id, user.id))
 
-  const unlocked = await unlock(db, snapshot.user, ['FIRST_DEATH', 'MIMIC_DEATH'], now)
+  const unlocked = await unlock(db, snapshot.user, ['MIMIC_DEATH', ...died ? ['FIRST_DEATH' as const] : []], now)
 
-  await soberUp(db, snapshot.user, now)
+  if (died) {
+    await soberUp(db, snapshot.user, now)
+  }
 
   return withUnlocked(await buildState(db, user.id, now), unlocked)
 }

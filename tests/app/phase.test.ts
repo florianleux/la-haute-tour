@@ -349,6 +349,13 @@ describe('carte de jeu', () => {
       .toEqual({ card: 'result', action: { label: 'Suivant', move: 'enterChest', chestOf: 'q2' } })
   })
 
+  it('laisse passer à la question suivante le Mimic qui laisse des vies', () => {
+    const bitten = { phase: 'ascent' as const, lives: 2, verdict: right, chest: { opened: true, mimic: true, spell: null, key: false, item: null } }
+
+    expect(card(bitten, { chestOf: verdict.questionId, fallenOn: null }))
+      .toEqual({ card: 'chest', action: { label: 'Suivant', move: 'advance' } })
+  })
+
   it('montre le Mimic avant le poster, et le poster une fois quitté', () => {
     const mauled = { phase: 'cooldown' as const, lives: 0, verdict: right, chest: { opened: true, mimic: true, spell: null, key: false, item: null } }
 
