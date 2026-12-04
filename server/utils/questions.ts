@@ -1,8 +1,8 @@
-import { and, asc, count, eq, inArray, like } from 'drizzle-orm'
+import { and, asc, count, eq, inArray, isNull, like } from 'drizzle-orm'
 import { z } from 'zod'
 import { FLOOR_COUNT } from '../../shared/utils/floors'
 import { floorSize, recountSeenBy, shiftFloorSize, wholeDeckSize } from './deck'
-import { acceptedAnswers, questions, seenQuestions } from '../db/schema'
+import { acceptedAnswers, disputes, questions, seenQuestions } from '../db/schema'
 import type { Database } from '../db/client'
 
 /**
@@ -166,7 +166,8 @@ export async function editQuestion(
  *
  * Supprimer une question l'efface partout, par cascade : ses réponses acceptées,
  * mais aussi les traces qu'elle a laissées chez les joueurs — vue, Pool Échecs,
- * réservation en cours. C'est cohérent plutôt que destructeur : l'étage perd une
+ * réservation en cours, contestation en attente — un verdict déjà rendu, lui,
+ * reste à l'historique. C'est cohérent plutôt que destructeur : l'étage perd une
  * question *et* une question vue, donc la progression ne bouge pas ; seul un
  * joueur qui la tenait à l'instant même la voit disparaître de son écran.
  */
@@ -185,8 +186,13 @@ export async function removeQuestion(db: Database, id: string): Promise<boolean>
   }
 
   // L'étage vient de rétrécir : le palier tomberait au mauvais endroit si on
-  // gardait l'ancien compte. Voir server/utils/deck.ts.
-  await db.batch([shiftFloorSize(db, deleted.floor, -1)])
+  // gardait l'ancien compte. Voir server/utils/deck.ts. Une contestation en
+  // attente n'a plus rien à arbitrer : elle part ; un verdict rendu reste, la
+  // question à null. Voir server/db/schema.ts (disputes).
+  await db.batch([
+    shiftFloorSize(db, deleted.floor, -1),
+    db.delete(disputes).where(and(eq(disputes.status, 'pending'), isNull(disputes.questionId))),
+  ])
   await recountSeenBy(db, [...new Set(seenBy.map(row => row.userId))])
 
   return true

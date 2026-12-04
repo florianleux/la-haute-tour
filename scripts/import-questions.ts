@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { parseArgs } from 'node:util'
+import { and, eq, isNull } from 'drizzle-orm'
 import { z } from 'zod'
 import { createDatabase, type Database } from '../server/db/client'
 import { CATEGORY_LABELS, type CategoryCode } from '../shared/utils/categories'
@@ -8,6 +9,7 @@ import {
   acceptedAnswers,
   categories,
   deckFloors,
+  disputes,
   questionCategories,
   questions,
   users,
@@ -173,6 +175,10 @@ export async function importQuestions(
     await tx.delete(questionCategories)
     await tx.delete(acceptedAnswers)
     await tx.delete(questions)
+    // Les verdicts rendus survivent au deck, la question à null ; une
+    // contestation encore en attente n'a plus rien à arbitrer. Voir
+    // server/db/schema.ts (disputes).
+    await tx.delete(disputes).where(and(eq(disputes.status, 'pending'), isNull(disputes.questionId)))
     await tx.delete(categories)
 
     for (const rows of chunk(categoryNames, 400)) {

@@ -1,6 +1,7 @@
 import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm'
-import { achievements, activeEffects, disputes, questions, users } from '../db/schema'
+import { achievements, activeEffects, disputes, users } from '../db/schema'
 import { receivedBy } from './effects'
+import { verdictOf } from './disputes'
 import { displayNameColumn } from './names'
 import type { SQL } from 'drizzle-orm'
 import type { Database } from '../db/client'
@@ -53,9 +54,9 @@ export async function unreadNotices(db: Database, user: User): Promise<Notices> 
   // Trois lectures indépendantes, un seul aller-retour : la base est distante.
   const [disputeRows, spellRows, achievementRows] = await db.batch([
     db
-      .select({ id: disputes.id, verdict: disputes.status, statement: questions.statement })
+      // L'énoncé recopié : un verdict se lit même si la question a été supprimée.
+      .select({ id: disputes.id, verdict: disputes.status, statement: disputes.statement })
       .from(disputes)
-      .innerJoin(questions, eq(questions.id, disputes.questionId))
       .where(unreadDisputesOf(user))
       .orderBy(disputes.settledAt),
     db
@@ -78,9 +79,7 @@ export async function unreadNotices(db: Database, user: User): Promise<Notices> 
   ])
 
   return {
-    // Une contestation tranchée n'est jamais `pending` : le filtre sur
-    // `settledAt` l'a déjà écartée, le type ne le sait pas.
-    disputes: disputeRows.map(row => ({ ...row, verdict: row.verdict === 'accepted' ? 'accepted' : 'rejected' })),
+    disputes: disputeRows.map(row => ({ ...row, verdict: verdictOf(row.verdict) })),
     spells: spellRows.map(row => ({ ...row, castAt: row.castAt.toISOString() })),
     achievements: achievementRows.map(row => row.id),
   }

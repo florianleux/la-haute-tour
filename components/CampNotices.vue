@@ -27,7 +27,7 @@
       >
         <span v-if="line.dispute">
           Ta contestation sur « {{ line.dispute.statement }} » a été
-          <strong>{{ line.dispute.verdict === 'accepted' ? 'acceptée' : 'refusée' }}</strong>.
+          <strong>{{ VERDICT_LABELS[line.dispute.verdict] }}</strong>.
         </span>
         <span v-else-if="line.spell">
           {{ line.spell.casterName }} t'a lancé

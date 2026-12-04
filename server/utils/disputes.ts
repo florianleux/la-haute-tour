@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, isNotNull, ne, notExists, notInArray } from 'drizzle-orm'
+import { and, asc, desc, eq, isNull, isNotNull, ne, notExists, notInArray } from 'drizzle-orm'
 import { unlock } from './achievements'
 import { grantDivineJustice } from './lives'
 import {
@@ -39,10 +39,12 @@ export interface DisputableError {
  * vide aux réponses acceptées, et validerait le vide pour tout le monde.
  */
 export async function disputableErrors(db: Database, user: User): Promise<DisputableError[]> {
+  // Sans les contestations dont la question est supprimée : un NULL dans la
+  // liste ferait de `NOT IN` une inconnue, et plus rien ne serait contestable.
   const alreadyDisputed = db
     .select({ questionId: disputes.questionId })
     .from(disputes)
-    .where(eq(disputes.userId, user.id))
+    .where(and(eq(disputes.userId, user.id), isNotNull(disputes.questionId)))
 
   // Quitter la page n'est pas un motif d'arbitrage : le joueur a perdu la main,
   // pas été mal jugé. Ce qui est écarté, c'est la réponse que le départ de page
@@ -90,7 +92,23 @@ export async function openDispute(
     throw createError({ statusCode: 400, statusMessage: 'Question non contestable' })
   }
 
-  await db.insert(disputes).values({ userId: user.id, questionId, createdAt: now })
+  // L'énoncé et la réponse sont recopiés : le verdict doit rester lisible si la
+  // question disparaît. Voir server/db/schema.ts (disputes).
+  const [contested] = await db
+    .select({ statement: questions.statement, submittedAnswer: seenQuestions.submittedAnswer })
+    .from(seenQuestions)
+    .innerJoin(questions, eq(questions.id, seenQuestions.questionId))
+    .where(and(eq(seenQuestions.userId, user.id), eq(seenQuestions.questionId, questionId)))
+    .limit(1)
+
+  await db.insert(disputes).values({
+    userId: user.id,
+    questionId,
+    statement: contested.statement,
+    // Contestable seulement si elle n'est pas vide : elle est donc là.
+    submittedAnswer: contested.submittedAnswer ?? '',
+    createdAt: now,
+  })
 
   // Rendu pour son toast : le joueur est l'auteur du geste. Voir specs/succes.md#affichage.
   return unlock(db, user, ['DISPUTE_OPENED'], now)
@@ -116,20 +134,17 @@ export async function pendingDisputes(db: Database): Promise<PendingDispute[]> {
   const rows = await db
     .select({
       id: disputes.id,
-      questionId: disputes.questionId,
+      // Celui de la question, jamais null : une contestation en attente part avec elle.
+      questionId: questions.id,
       username: users.username,
       statement: questions.statement,
       answerLabel: questions.answerLabel,
-      submittedAnswer: seenQuestions.submittedAnswer,
+      submittedAnswer: disputes.submittedAnswer,
       accepted: acceptedAnswers.text,
     })
     .from(disputes)
     .innerJoin(users, eq(users.id, disputes.userId))
     .innerJoin(questions, eq(questions.id, disputes.questionId))
-    .innerJoin(seenQuestions, and(
-      eq(seenQuestions.userId, disputes.userId),
-      eq(seenQuestions.questionId, disputes.questionId),
-    ))
     .leftJoin(acceptedAnswers, eq(acceptedAnswers.questionId, disputes.questionId))
     // Les joueurs test n'entrent pas dans la file : elle sert à arbitrer de
     // vraies parties. Voir specs/admin.md#joueurs-test.
@@ -145,7 +160,7 @@ export async function pendingDisputes(db: Database): Promise<PendingDispute[]> {
       username: row.username,
       statement: row.statement,
       answerLabel: row.answerLabel,
-      submittedAnswer: row.submittedAnswer ?? '',
+      submittedAnswer: row.submittedAnswer,
       acceptedAnswers: [],
     }
 
@@ -157,6 +172,64 @@ export async function pendingDisputes(db: Database): Promise<PendingDispute[]> {
   }
 
   return [...queue.values()]
+}
+
+export interface SettledDispute {
+  id: number
+  username: string
+  statement: string
+  /** Ce que le joueur avait répondu. */
+  submittedAnswer: string
+  verdict: DisputeVerdict
+  /** Quand l'admin a tranché, en ISO. */
+  settledAt: string
+}
+
+/** Ce que l'historique montre au plus : les derniers verdicts. */
+const DISPUTE_HISTORY_LIMIT = 50
+
+/**
+ * Le verdict d'une contestation tranchée. Le statut d'une ligne lue sur
+ * `settledAt` ou hors `pending` n'est jamais `pending`, mais la colonne ne le
+ * sait pas : c'est ici qu'on le lui dit, une fois.
+ */
+export function verdictOf(status: (typeof disputes.$inferSelect)['status']): DisputeVerdict {
+  return status === 'accepted' ? 'accepted' : 'rejected'
+}
+
+/**
+ * L'historique des arbitrages, le plus récent en tête, sous la file. Lu sur la
+ * contestation seule, qui a recopié énoncé et réponse : un verdict survit à sa
+ * question. Sans les réponses acceptées : une contestation acceptée a déjà la
+ * sienne dedans. Voir specs/admin.md#file-de-contestation.
+ */
+export async function settledDisputes(db: Database): Promise<SettledDispute[]> {
+  const rows = await db
+    .select({
+      id: disputes.id,
+      username: users.username,
+      statement: disputes.statement,
+      submittedAnswer: disputes.submittedAnswer,
+      status: disputes.status,
+      settledAt: disputes.settledAt,
+    })
+    .from(disputes)
+    .innerJoin(users, eq(users.id, disputes.userId))
+    // Les joueurs test n'y entrent pas plus que dans la file.
+    .where(and(ne(disputes.status, 'pending'), eq(users.isTest, false)))
+    .orderBy(desc(disputes.settledAt), desc(disputes.id))
+    // ponytail: les 50 derniers seulement, lus à chaque ouverture du dashboard ; une pagination si l'admin veut remonter plus loin.
+    .limit(DISPUTE_HISTORY_LIMIT)
+
+  return rows.map(row => ({
+    id: row.id,
+    username: row.username,
+    statement: row.statement,
+    submittedAnswer: row.submittedAnswer,
+    verdict: verdictOf(row.status),
+    // Posé avec le statut : une contestation tranchée l'a toujours.
+    settledAt: row.settledAt!.toISOString(),
+  }))
 }
 
 export type DisputeVerdict = 'accepted' | 'rejected'
@@ -186,6 +259,9 @@ export async function settleDispute(
     throw createError({ statusCode: 409, statusMessage: 'Contestation déjà arbitrée' })
   }
 
+  // Une contestation en attente part avec sa question : celle-ci l'a toujours.
+  const questionId = dispute.questionId!
+
   // L'arbitrage et le contestataire partent dans le même lot : ils ne dépendent
   // pas l'un de l'autre, et la base est distante. Le joueur se lit quel que soit
   // le verdict — c'est lui qui porte son palmarès, et l'écriture du succès a
@@ -212,28 +288,19 @@ export async function settleDispute(
     return
   }
 
-  const [seen] = await db
-    .select()
-    .from(seenQuestions)
-    .where(and(
-      eq(seenQuestions.userId, dispute.userId),
-      eq(seenQuestions.questionId, dispute.questionId),
-    ))
-    .limit(1)
-
   await db.batch([
     // Pour tous les joueurs : ce que l'admin vient de reconnaître ne peut pas
     // rester faux pour le suivant.
     db.insert(acceptedAnswers).values({
-      questionId: dispute.questionId,
-      text: seen.submittedAnswer ?? '',
+      questionId,
+      text: dispute.submittedAnswer,
     }),
     db
       .update(seenQuestions)
       .set({ correct: true, recoveryFailures: 0 })
       .where(and(
         eq(seenQuestions.userId, dispute.userId),
-        eq(seenQuestions.questionId, dispute.questionId),
+        eq(seenQuestions.questionId, questionId),
       )),
     // Le verdict encore à l'écran suit la correction.
     db
@@ -241,11 +308,11 @@ export async function settleDispute(
       .set({ correct: true })
       .where(and(
         eq(reservations.userId, dispute.userId),
-        eq(reservations.questionId, dispute.questionId),
+        eq(reservations.questionId, questionId),
       )),
     db.delete(missedPool).where(and(
       eq(missedPool.userId, dispute.userId),
-      eq(missedPool.questionId, dispute.questionId),
+      eq(missedPool.questionId, questionId),
     )),
     // Le rattrapage en cours, que l'attente laisse courir : la question jouée
     // devient juste, celle pas encore tirée au sort n'a plus lieu d'être.
@@ -254,12 +321,12 @@ export async function settleDispute(
       .set({ correct: true })
       .where(and(
         eq(recoveryQuestions.userId, dispute.userId),
-        eq(recoveryQuestions.questionId, dispute.questionId),
+        eq(recoveryQuestions.questionId, questionId),
         isNotNull(recoveryQuestions.correct),
       )),
     db.delete(recoveryQuestions).where(and(
       eq(recoveryQuestions.userId, dispute.userId),
-      eq(recoveryQuestions.questionId, dispute.questionId),
+      eq(recoveryQuestions.questionId, questionId),
       isNull(recoveryQuestions.correct),
     )),
   ])

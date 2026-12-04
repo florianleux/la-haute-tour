@@ -79,7 +79,7 @@ describe('la remise à zéro des introductions finies sans Fromage', () => {
     await markSeen(db, userId, questionId, { floor: 1, correct: false, submittedAnswer: 'nawak' })
     await db.insert(missedPool).values({ userId, questionId, floor: 1, lastFailedAt: NOW })
     await db.insert(pocketSpells).values({ userId, spell: 'VITALITY', obtainedAt: NOW })
-    await db.insert(disputes).values({ userId, questionId, status: 'pending', createdAt: NOW })
+    await db.insert(disputes).values({ userId, questionId, statement: 'Q ?', submittedAnswer: 'R', status: 'pending', createdAt: NOW })
     await db.insert(activeEffects).values({ userId, casterId: userId, spell: 'VITALITY', face: 'boon', castAt: NOW })
     await db.insert(achievements).values({ userId, achievement: 'FIRST_CORRECT', unlockedAt: NOW })
     return userId
