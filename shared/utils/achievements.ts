@@ -59,6 +59,8 @@ const SINGULAR_IDS = [
   'FIRST_CORRECT',
   'FIRST_WRONG',
   'FIRST_DEATH',
+  // Gagné à la première attaque de Mimic, mort ou pas : l'ID date du Mimic qui
+  // tuait d'un coup, et se garde pour les succès déjà enregistrés.
   'MIMIC_DEATH',
   'FIRST_RECOVERY',
   'GAME_COMPLETED',

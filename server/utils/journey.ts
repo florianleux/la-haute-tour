@@ -96,9 +96,9 @@ export async function openAttempt(
 }
 
 /**
- * Le retour au camp met fin à l'intoxication : chute, Mimic, « Redescendre »,
- * défaite au boss. Écrit dès la dernière vie perdue, quand plus aucune réponse ne
- * reste à décaler : l'écran garde ses effets jusqu'au camp (isHazy), et le toast
+ * Le retour au camp met fin à l'intoxication : chute, Mimic sur la dernière
+ * vie, « Redescendre », défaite au boss. Écrit dès la dernière vie perdue,
+ * quand plus aucune réponse ne reste à décaler : l'écran garde ses effets jusqu'au camp (isHazy), et le toast
  * du succès l'y attend. La fin de la tour et la fin du deck l'arrêtent aussi :
  * elles ne ramènent plus au camp, le succès s'annonce donc sur place
  * (`announced`), et l'appelant le rend à l'écran. Voir specs/champignon.md.

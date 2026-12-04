@@ -363,8 +363,8 @@ Deux conséquences à garder en tête, et la seconde est la plus importante :
 - Question loot **ratée** → échec ordinaire, pas de coffre.
 - **Coffre normal (95 %)** → un Sort tiré au hasard dans le catalogue rejoint
   les sorts en poche. Doublons illimités.
-- **Mimic (5 %)** → aucun objet : **toutes les vies de la tentative en cours sont
-  retirées d'un coup**, traité comme une perte de dernière vie ordinaire.
+- **Mimic (5 %)** → aucun objet : **une vie est retirée**, et la série tombe avec
+  elle. Si c'était la dernière, c'est une perte de dernière vie ordinaire.
 - **Le Mimic n'attaque qu'après un sort** : jamais sur le tout premier coffre
   ouvert par le joueur, jamais deux fois d'affilée. Ces coffres-là donnent
   toujours un Sort. Le dernier résultat est porté par le joueur (`lastChest`),
@@ -397,11 +397,12 @@ Deux conséquences à garder en tête, et la seconde est la plus importante :
   [`ecrans.md`](./ecrans.md#volumen)). Une contestation acceptée qui retire
   l'unique Sangsue avant le coffre le repousse à la suivante : à son obtention,
   l'onglet a toujours de quoi se lire.
-- Le résultat s'affiche sur l'écran de coffre, sort comme Mimic. Le Mimic bascule
-  aussitôt la partie en attente côté serveur, mais l'écran le montre d'abord : il
-  saute au visage du joueur, le bord de l'écran rougit et reste rouge, et un
-  message rouge annonce la perte de toutes les vies. « Suivant » mène au poster
-  d'attente, qui ne le rappelle pas. Un rechargement va droit au poster.
+- Le résultat s'affiche sur l'écran de coffre, sort comme Mimic. Le Mimic retire
+  sa vie aussitôt côté serveur, mais l'écran le montre d'abord : il saute au
+  visage du joueur, le bord de l'écran rougit et reste rouge, et un message rouge
+  annonce la perte d'une vie. « Suivant » mène à la question suivante — ou, si
+  c'était la dernière vie, au poster d'attente, qui ne le rappelle pas ; un
+  rechargement y va alors droit.
 
 **Le tirage a lieu au clic, côté serveur, et son résultat est persisté sur le
 verdict.** Le verdict porte donc trois états : *pas de coffre*, *coffre fermé*,
@@ -411,10 +412,9 @@ le dé.
 
 Deux conséquences assumées :
 
-- **Le Mimic ne coûte pas la même chose à tout le monde.** Le loot n'apparaît que sur
-  bonne réponse, donc la cible a au moins une vie — mais « au moins une » peut valoir
-  exactement une, et le Mimic ne lui prend alors pas plus qu'une erreur ordinaire. Le
-  joueur ne choisit pas quand le loot tombe : l'asymétrie se subit, elle ne se joue pas.
+- **Le Mimic coûte ce que coûte une erreur.** Le loot n'apparaît que sur bonne
+  réponse, donc la cible a au moins une vie : le Mimic lui en prend une, comme une
+  mauvaise réponse, et ne tue que celui à qui il n'en restait qu'une.
 - **Le joueur qui n'ouvre jamais reste bloqué.** Rien ne le force. Ce n'est pas un
   exploit — il ne progresse plus, ne loote plus, ne joue plus. Mettre un timer sur
   l'écran de verdict contredirait la mécanique existante, et ouvrir d'office

@@ -442,8 +442,9 @@ export function playView(
 
   if (viewingChest && screen.chest) {
     // Fermé, le coffre porte son propre bouton : l'ouvrir n'avance rien. Le
-    // Mimic, lui, a déjà ouvert l'attente côté serveur : son bouton mène au
-    // poster. Un rechargement y va droit. Voir specs/bonus.md#coffre-et-mimic.
+    // Mimic qui a pris la dernière vie, lui, a déjà ouvert l'attente côté
+    // serveur : son bouton mène au poster. Un rechargement y va droit. Voir
+    // specs/bonus.md#coffre-et-mimic.
     return {
       screen,
       card: "chest",

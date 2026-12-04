@@ -34,11 +34,11 @@ Un déblocage unique, au premier événement rencontré.
 | Première bonne réponse | Première question juste, tous étages confondus |
 | Première mauvaise réponse | Première question fausse |
 | Première mort | Première perte de la dernière vie d'une tentative — sauf sur la dernière question de l'étage, qui mène au palier ([`boss.md`](./boss.md#cas-à-0-vie)) |
-| Mobilier hostile | Première mort par Mimic |
+| Mobilier hostile | Première attaque de Mimic |
 | Premier rattrapage | Première entrée en phase `recovery` |
 
-La mort par Mimic compte aussi comme une mort : elle retire toutes les vies d'un coup et
-ouvre une attente, c'est la même chose vue d'ailleurs. Voir
+Un Mimic qui prend la dernière vie compte aussi comme une mort : il ouvre une attente,
+c'est la même chose vue d'ailleurs. Voir
 [`bonus.md`](./bonus.md#coffre-et-mimic).
 
 ### Série sans faute — 20

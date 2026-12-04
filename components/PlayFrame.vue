@@ -8,7 +8,7 @@
   />
 
   <!-- Le coup reçu : le bord de l'écran rougit, le temps d'un éclair. Sous le
-       Mimic, il rougit et reste rouge : toutes les vies sont parties. -->
+       Mimic, il rougit et reste rouge le temps de l'écran du coffre. -->
   <div
     v-if="reaction && VIGNETTES[reaction]"
     class="pointer-events-none fixed inset-0 z-20"

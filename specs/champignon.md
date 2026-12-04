@@ -32,7 +32,7 @@ Une quête secondaire : un champignon pousse au camp, le joueur le cueille, le m
 
 ## L'ascension intoxiquée
 
-**Du repas jusqu'au retour au camp** (chute, Mimic, défaite au boss, « Redescendre » depuis la porte du boss), le joueur est **intoxiqué**. La tour finie l'arrête aussi : la fin de partie ne ramène plus au camp. Trois effets :
+**Du repas jusqu'au retour au camp** (chute, Mimic sur la dernière vie, défaite au boss, « Redescendre » depuis la porte du boss), le joueur est **intoxiqué**. La tour finie l'arrête aussi : la fin de partie ne ramène plus au camp. Trois effets :
 
 - **Psychédélique** : couleurs et vagues qui déforment tout l'écran, dès le repas, une fois le sac fermé, en montant sur 2 secondes. Camp et boîtes du camp compris, et jusqu'à l'arrivée au camp : le verdict de la chute se lit encore dessous. Avec « réduire les animations » (réglage du système), les vagues tombent, les couleurs restent.
 - **Michel en éléphant** : tant que l'écran est intoxiqué, un éléphant remplace l'illustration de Michel, quelle que soit la leçon. Déjà à l'écran quand l'intoxication monte, Michel se fond en éléphant sur les mêmes 2 secondes.

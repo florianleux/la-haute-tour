@@ -385,6 +385,28 @@ export function judgeAnswer(input: AnswerInput, now: Date): AnswerJudgement {
   }
 }
 
+/**
+ * Ce que prend un Mimic : une vie, et la série avec elle — « toute vie perdue
+ * casse la série » ne souffre pas d'exception. S'il prend la dernière, c'est une
+ * perte de dernière vie ordinaire : l'attente démarre. Le coffre ne suit qu'une
+ * bonne réponse : le joueur a toujours une vie à lui laisser prendre.
+ * Voir specs/bonus.md#coffre-et-mimic.
+ */
+export function mimicBite(
+  user: Pick<User, 'lives'>,
+  rules: FloorRules,
+  now: Date,
+): Pick<User, 'lives' | 'streak' | 'lastChest'> & Partial<Pick<User, 'cooldownUntil' | 'cooldownStartedAt' | 'cooldownBaseMs'>> {
+  const lives = user.lives - 1
+
+  return {
+    lives,
+    streak: 0,
+    lastChest: 'mimic',
+    ...lives === 0 ? cooldownFields(cooldownFrom(rules, now), now) : {},
+  }
+}
+
 export interface LootQuestionInput {
   /** Le rang de la question dans les questions résolues de l'étage, à partir de 1. */
   position: number

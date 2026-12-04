@@ -42,8 +42,8 @@ export interface FloorRules {
    */
   questionsPerChest: number
   /**
-   * La part des coffres qui sont des Mimics. Aucun objet, et toutes les vies de
-   * la tentative retirées d'un coup. Voir specs/bonus.md#coffre-et-mimic.
+   * La part des coffres qui sont des Mimics. Aucun objet, et une vie retirée.
+   * Voir specs/bonus.md#coffre-et-mimic.
    */
   mimicChance: number
   /**

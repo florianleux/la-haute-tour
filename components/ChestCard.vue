@@ -7,9 +7,12 @@
     :reaction="reaction"
   >
     <template #ribbons>
+      <!-- Le cœur que le Mimic prend éclate comme sur une erreur, à l'ouverture
+           seulement : pas sur un coffre déjà ouvert quand l'écran arrive. -->
       <StatsRibbons
         :state="state"
         :effects="effects"
+        :life-lost="stage === 'open' && chest.mimic"
       />
     </template>
 
@@ -197,14 +200,14 @@
           >
             Ce coffre rutilant doit renfermer quelque chose de précieux...
           </PlayText>
-          <!-- Le Mimic a déjà basculé la partie en attente : « Suivant » mène au
-               poster, qui ne le rappelle pas. Voir specs/bonus.md#coffre-et-mimic. -->
+          <!-- Le Mimic a déjà pris sa vie : « Suivant » mène à la question
+               suivante, ou au poster s'il a pris la dernière. Voir specs/bonus.md#coffre-et-mimic. -->
           <PlayText
             v-else-if="chest.mimic"
             role="recall"
             class="font-semibold text-rose-700"
           >
-            Oh non, ce coffre contenait un mimic qui t'a attaqué ! Tu perds toutes tes vies.
+            Oh non, ce coffre contenait un mimic qui t'a attaqué ! Tu perds une vie.
           </PlayText>
           <PlayText
             v-else-if="chest.spell"

@@ -111,7 +111,7 @@ const CONDITIONS: Record<AchievementId, string> = {
   FIRST_CORRECT: 'Répondre juste, une première fois.',
   FIRST_WRONG: 'Se tromper, une première fois.',
   FIRST_DEATH: 'Perdre sa dernière vie.',
-  MIMIC_DEATH: 'Se faire tuer par un Mimic.',
+  MIMIC_DEATH: 'Se faire attaquer par un Mimic.',
   FIRST_RECOVERY: 'Entrer en rattrapage.',
   GAME_COMPLETED: 'Voir toutes les questions des six étages.',
   POOL_CLEARED: 'Faire sortir une question du Pool Échecs.',

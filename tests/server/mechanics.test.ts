@@ -10,6 +10,7 @@ import {
   judgeAnswer,
   judgeRecovery,
   judgeTrial,
+  mimicBite,
   movePoolCounter,
   rollChest,
   keyDue,
@@ -430,6 +431,25 @@ describe('contenu d un coffre', () => {
     expect(rollChest(rules, rolls(0.5, 0.999), 'spell', true)).toEqual({
       mimic: false,
       spell: SPELL_IDS[SPELL_IDS.length - 1],
+    })
+  })
+})
+
+describe('morsure du Mimic', () => {
+  const now = new Date('2026-09-03T12:00:00.000Z')
+
+  it('prend une vie et la série, sans attente tant qu il en reste', () => {
+    expect(mimicBite({ lives: 3 }, rules, now)).toEqual({ lives: 2, streak: 0, lastChest: 'mimic' })
+  })
+
+  it('ouvre l attente quand il prend la dernière', () => {
+    expect(mimicBite({ lives: 1 }, rules, now)).toEqual({
+      lives: 0,
+      streak: 0,
+      lastChest: 'mimic',
+      cooldownUntil: new Date(now.getTime() + rules.cooldownMs),
+      cooldownStartedAt: now,
+      cooldownBaseMs: rules.cooldownMs,
     })
   })
 })
