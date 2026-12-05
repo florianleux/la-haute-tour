@@ -110,9 +110,11 @@ describe('ce qu une réponse prouve', () => {
     expect(earnedByAnswer(answered({ answeredInMs: 1_000, correct: false }))).not.toContain('QUICK_ANSWER')
   })
 
-  it('compte la réponse juste dans la dernière seconde, délai de grâce compris', () => {
+  it('compte la réponse juste dans la dernière seconde, à une seconde de latence près', () => {
     expect(earnedByAnswer(answered({ remainingMs: 1_000 }))).toContain('LAST_SECOND')
     expect(earnedByAnswer(answered({ remainingMs: -200 }))).toContain('LAST_SECOND')
+    expect(earnedByAnswer(answered({ remainingMs: -1_000 }))).toContain('LAST_SECOND')
+    expect(earnedByAnswer(answered({ remainingMs: -1_001 }))).not.toContain('LAST_SECOND')
     expect(earnedByAnswer(answered({ remainingMs: 1_001 }))).not.toContain('LAST_SECOND')
     expect(earnedByAnswer(answered({ remainingMs: 0, correct: false }))).not.toContain('LAST_SECOND')
   })

@@ -1169,8 +1169,8 @@ export async function readGameState(db: Database, user: User, now: Date): Promis
   const snapshot = await loadSnapshot(db, user.id)
   const { reservation } = snapshot
 
-  // Same grace as an answer gets: a read landing a hair after the deadline must
-  // not close a question whose answer is still in flight.
+  // Same grace as an answer gets: a read landing within it after the deadline
+  // must not close a question whose answer is still in flight.
   const expired = reservation !== undefined
     && !reservation.resolvedAt
     && isExpiredForUser(reservation, snapshot.user, now)

@@ -164,6 +164,14 @@ describe('boucle d ascension', () => {
       expect(state.lives).toBe(3)
     })
 
+    it('juge sur son contenu une réponse envoyée à zéro et arrivée 3 s plus tard', async () => {
+      const sentAtZero = new Date(NOW.getTime() + rules.ascentTimerMs + 3_000)
+
+      const state = await submitAnswer(db, player, 'Bordeaux', sentAtZero)
+
+      expect(state.verdict).toMatchObject({ correct: true, lifeLost: false })
+    })
+
     it('résout en échec une réservation expirée, même sans réponse', async () => {
       const late = new Date(NOW.getTime() + rules.ascentTimerMs + rules.latencyGraceMs + 1)
 

@@ -185,7 +185,7 @@ attend son prochain retour au camp (voir [Affichage](#affichage)).
 | Succès | Déclencheur |
 |---|---|
 | Éclair | Répondre juste moins de 3 secondes après que la question a été servie |
-| Sur le fil | Répondre juste dans la dernière seconde du chrono, délai de grâce compris |
+| Sur le fil | Répondre juste dans la dernière seconde du chrono, à une seconde de latence près — pas toute la marge de latence, qui ferait gagner le succès à toute réponse envoyée à zéro |
 
 ### Clins d'œil — 7
 

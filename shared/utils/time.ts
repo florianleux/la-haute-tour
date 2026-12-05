@@ -45,3 +45,9 @@ export function isNight(now: Date): boolean {
   const hour = gameHour(now)
   return hour >= 20 || hour < 7
 }
+
+/**
+ * L'en-tête qui porte l'heure du serveur, en ms, sur chaque réponse : l'écran
+ * en tire l'écart entre son horloge et celle du serveur. Voir utils/serverClock.ts.
+ */
+export const SERVER_TIME_HEADER = 'x-server-time'

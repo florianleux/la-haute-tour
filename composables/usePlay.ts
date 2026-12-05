@@ -1,6 +1,7 @@
 import { GAME_STATE_KEY } from './useGameState'
 import { prefersReducedMotion, wait } from '../utils/motion'
 import { useWriteThenReplace } from './useWriteThenReplace'
+import { serverClockHooks } from '../utils/serverClock'
 import type { Ref } from 'vue'
 import type { AnswerSource } from '~~/server/utils/mechanics'
 import type { GameState } from '~~/server/utils/game'
@@ -72,7 +73,7 @@ export function usePlay(): Play {
   async function move(url: string, body?: Record<string, string>, hold = 0): Promise<void> {
     await send(async () => {
       const [state] = await Promise.all([
-        $fetch<GameState>(url, { method: 'POST', body }),
+        $fetch<GameState>(url, { method: 'POST', body, ...serverClockHooks() }),
         hold > 0 ? wait(hold) : undefined,
       ])
       return state
