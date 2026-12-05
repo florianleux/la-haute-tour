@@ -26,8 +26,8 @@
 - **Actions** : accepter ou rejeter.
 - Accepter ajoute la réponse aux réponses acceptées pour tous les joueurs, corrige le verdict du joueur, sort la question de son Pool Échecs et lui rend une vie. Voir [`validation.md`](./validation.md) pour le détail des effets selon le moment.
 - Les réponses vides n'arrivent jamais dans la file : elles ne sont pas contestables.
-- **Deux sections** dans l'onglet Contestations : « À traiter », la file, puis **« Historique »** dessous : les 50 derniers verdicts rendus, le plus récent en tête — la question, le joueur, sa réponse, le verdict (acceptée ou refusée) et sa date. Les joueurs test n'y entrent pas plus que dans la file.
-- **Un verdict rendu survit à sa question** : la contestation garde une copie de l'énoncé et de la réponse du joueur, prise à l'ouverture. Supprimer la question ou réimporter le deck la laisse à l'historique (et sur le poster du joueur s'il ne l'a pas encore lu). Une contestation encore en attente, elle, part avec sa question : il n'y a plus rien à arbitrer. Seules la remise à zéro du joueur et la suppression de son compte effacent ses verdicts.
+- **Deux sections** dans l'onglet Contestations : « À traiter », la file, puis **« Historique »** dessous : les verdicts rendus, le plus récent en tête, **paginés par 20** — la question, le joueur, sa réponse, la réponse attendue (affichée), le verdict (acceptée ou refusée) et sa date. Les joueurs test n'y entrent pas plus que dans la file.
+- **Un verdict rendu survit à sa question** : la contestation garde une copie de l'énoncé, de la réponse affichée et de la réponse du joueur, prise à l'ouverture. Supprimer la question ou réimporter le deck la laisse à l'historique (et sur le poster du joueur s'il ne l'a pas encore lu). Une contestation encore en attente, elle, part avec sa question : il n'y a plus rien à arbitrer. Seules la remise à zéro du joueur et la suppression de son compte effacent ses verdicts.
 
 ## Notification des contestations
 

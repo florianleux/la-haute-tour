@@ -516,7 +516,7 @@ export const bossTrials = sqliteTable('boss_trials', {
  * tranche. Une seule par question et par joueur — contester deux fois n'ajoute
  * rien à arbitrer. Voir specs/validation.md#contestation.
  *
- * L'énoncé et la réponse contestée sont recopiés à l'ouverture : le verdict
+ * L'énoncé, la réponse attendue et la réponse contestée sont recopiés à l'ouverture : le verdict
  * rendu reste lisible à l'historique de l'admin et sur le poster du joueur même
  * quand la question est supprimée ou le deck réimporté. La question, elle, passe
  * alors à null. Une contestation encore en attente part avec sa question : il
@@ -532,6 +532,8 @@ export const disputes = sqliteTable('disputes', {
     .references(() => questions.id, { onDelete: 'set null' }),
   /** L'énoncé de la question à l'ouverture. */
   statement: text('statement').notNull(),
+  /** La réponse affichée de la question à l'ouverture : celle qu'on attendait du joueur. */
+  answerLabel: text('answer_label').notNull(),
   /** Ce que le joueur avait répondu, tel que la question vue le gardait. */
   submittedAnswer: text('submitted_answer').notNull(),
   status: text('status', { enum: ['pending', 'accepted', 'rejected'] })

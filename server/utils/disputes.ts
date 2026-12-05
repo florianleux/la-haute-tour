@@ -1,4 +1,5 @@
-import { and, asc, desc, eq, isNull, isNotNull, ne, notExists, notInArray } from 'drizzle-orm'
+import { and, asc, count, desc, eq, isNull, isNotNull, ne, notExists, notInArray } from 'drizzle-orm'
+import { z } from 'zod'
 import { unlock } from './achievements'
 import { grantDivineJustice } from './lives'
 import {
@@ -95,7 +96,7 @@ export async function openDispute(
   // L'énoncé et la réponse sont recopiés : le verdict doit rester lisible si la
   // question disparaît. Voir server/db/schema.ts (disputes).
   const [contested] = await db
-    .select({ statement: questions.statement, submittedAnswer: seenQuestions.submittedAnswer })
+    .select({ statement: questions.statement, answerLabel: questions.answerLabel, submittedAnswer: seenQuestions.submittedAnswer })
     .from(seenQuestions)
     .innerJoin(questions, eq(questions.id, seenQuestions.questionId))
     .where(and(eq(seenQuestions.userId, user.id), eq(seenQuestions.questionId, questionId)))
@@ -105,6 +106,7 @@ export async function openDispute(
     userId: user.id,
     questionId,
     statement: contested.statement,
+    answerLabel: contested.answerLabel,
     // Contestable seulement si elle n'est pas vide : elle est donc là.
     submittedAnswer: contested.submittedAnswer ?? '',
     createdAt: now,
@@ -178,6 +180,8 @@ export interface SettledDispute {
   id: number
   username: string
   statement: string
+  /** La réponse affichée de la question, telle qu'à l'ouverture. */
+  answerLabel: string
   /** Ce que le joueur avait répondu. */
   submittedAnswer: string
   verdict: DisputeVerdict
@@ -185,8 +189,14 @@ export interface SettledDispute {
   settledAt: string
 }
 
-/** Ce que l'historique montre au plus : les derniers verdicts. */
-const DISPUTE_HISTORY_LIMIT = 50
+/** Verdicts par page d'historique. */
+export const DISPUTE_HISTORY_PAGE_SIZE = 20
+
+/** Une page d'historique, et combien il y en a en tout. */
+export interface DisputeHistoryPage {
+  disputes: SettledDispute[]
+  pageCount: number
+}
 
 /**
  * Le verdict d'une contestation tranchée. Le statut d'une ligne lue sur
@@ -201,36 +211,58 @@ export function verdictOf(status: (typeof disputes.$inferSelect)['status']): Dis
  * L'historique des arbitrages, le plus récent en tête, sous la file. Lu sur la
  * contestation seule, qui a recopié énoncé et réponse : un verdict survit à sa
  * question. Sans les réponses acceptées : une contestation acceptée a déjà la
- * sienne dedans. Voir specs/admin.md#file-de-contestation.
+ * sienne dedans. Paginé : `page` part de 1. Voir specs/admin.md#file-de-contestation.
  */
-export async function settledDisputes(db: Database): Promise<SettledDispute[]> {
-  const rows = await db
-    .select({
-      id: disputes.id,
-      username: users.username,
-      statement: disputes.statement,
-      submittedAnswer: disputes.submittedAnswer,
-      status: disputes.status,
-      settledAt: disputes.settledAt,
-    })
-    .from(disputes)
-    .innerJoin(users, eq(users.id, disputes.userId))
-    // Les joueurs test n'y entrent pas plus que dans la file.
-    .where(and(ne(disputes.status, 'pending'), eq(users.isTest, false)))
-    .orderBy(desc(disputes.settledAt), desc(disputes.id))
-    // ponytail: les 50 derniers seulement, lus à chaque ouverture du dashboard ; une pagination si l'admin veut remonter plus loin.
-    .limit(DISPUTE_HISTORY_LIMIT)
+export async function settledDisputes(db: Database, page: number): Promise<DisputeHistoryPage> {
+  // Les joueurs test n'y entrent pas plus que dans la file.
+  const settled = and(ne(disputes.status, 'pending'), eq(users.isTest, false))
 
-  return rows.map(row => ({
-    id: row.id,
-    username: row.username,
-    statement: row.statement,
-    submittedAnswer: row.submittedAnswer,
-    verdict: verdictOf(row.status),
-    // Posé avec le statut : une contestation tranchée l'a toujours.
-    settledAt: row.settledAt!.toISOString(),
-  }))
+  const [rows, [{ total }]] = await db.batch([
+    db
+      .select({
+        id: disputes.id,
+        username: users.username,
+        statement: disputes.statement,
+        answerLabel: disputes.answerLabel,
+        submittedAnswer: disputes.submittedAnswer,
+        status: disputes.status,
+        settledAt: disputes.settledAt,
+      })
+      .from(disputes)
+      .innerJoin(users, eq(users.id, disputes.userId))
+      .where(settled)
+      // L'identifiant départage deux verdicts de la même seconde : une page ne
+      // doit pas en reprendre un de la précédente.
+      .orderBy(desc(disputes.settledAt), desc(disputes.id))
+      .limit(DISPUTE_HISTORY_PAGE_SIZE)
+      .offset((page - 1) * DISPUTE_HISTORY_PAGE_SIZE),
+    db
+      .select({ total: count() })
+      .from(disputes)
+      .innerJoin(users, eq(users.id, disputes.userId))
+      .where(settled),
+  ])
+
+  return {
+    disputes: rows.map(row => ({
+      id: row.id,
+      username: row.username,
+      statement: row.statement,
+      answerLabel: row.answerLabel,
+      submittedAnswer: row.submittedAnswer,
+      verdict: verdictOf(row.status),
+      // Posé avec le statut : une contestation tranchée l'a toujours.
+      settledAt: row.settledAt!.toISOString(),
+    })),
+    pageCount: Math.max(1, Math.ceil(total / DISPUTE_HISTORY_PAGE_SIZE)),
+  }
 }
+
+/** La page d'historique demandée par l'admin, à partir de 1. */
+export const disputeHistoryQuerySchema = z.object({
+  // La query arrive en chaîne : la coercition est ce qui la rend comparable.
+  page: z.coerce.number().int().min(1).default(1),
+})
 
 export type DisputeVerdict = 'accepted' | 'rejected'
 

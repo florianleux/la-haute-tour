@@ -194,17 +194,41 @@ describe('contestation', () => {
       await settleDispute(db, idOf(first), 'rejected', NOW)
       await settleDispute(db, idOf(second), 'accepted', later)
 
-      expect(await settledDisputes(db)).toEqual([
-        { id: idOf(second), username: 'gandalf', statement: expect.any(String), submittedAnswer: 'Lyon', verdict: 'accepted', settledAt: later.toISOString() },
-        { id: idOf(first), username: 'gandalf', statement: expect.any(String), submittedAnswer: 'Toulouse', verdict: 'rejected', settledAt: NOW.toISOString() },
-      ])
+      expect(await settledDisputes(db, 1)).toEqual({ pageCount: 1, disputes: [
+        { id: idOf(second), username: 'gandalf', statement: expect.any(String), answerLabel: expect.any(String), submittedAnswer: 'Lyon', verdict: 'accepted', settledAt: later.toISOString() },
+        { id: idOf(first), username: 'gandalf', statement: expect.any(String), answerLabel: expect.any(String), submittedAnswer: 'Toulouse', verdict: 'rejected', settledAt: NOW.toISOString() },
+      ] })
+    })
+
+    it('se lit par pages de vingt', async () => {
+      const at = (minute: number): Date => new Date(NOW.getTime() + minute * 60_000)
+      for (let i = 0; i < 21; i++) {
+        const questionId = await createQuestion(db, { statement: `Question ${i} ?` })
+        await db.insert(disputes).values({
+          userId: player.id,
+          questionId,
+          statement: `Question ${i} ?`,
+          answerLabel: 'BORDEAUX',
+          submittedAnswer: 'Toulouse',
+          status: 'rejected',
+          settledAt: at(i),
+        })
+      }
+
+      const first = await settledDisputes(db, 1)
+      const second = await settledDisputes(db, 2)
+
+      expect(first.pageCount).toBe(2)
+      expect(first.disputes).toHaveLength(20)
+      expect(first.disputes[0].statement).toBe('Question 20 ?')
+      expect(second.disputes.map(dispute => dispute.statement)).toEqual(['Question 0 ?'])
     })
   })
 
   describe('question supprimée', () => {
-    it('garde le verdict rendu, énoncé et réponse compris, à l historique comme sur le poster', async () => {
-      await createQuestion(db, { statement: 'Capitale de la Gironde ?', accepted: ['Bordeaux'] })
-      await createQuestion(db, { statement: 'Autre ?', accepted: ['Bordeaux'] })
+    it('garde le verdict rendu, énoncé et réponses compris, à l historique comme sur le poster', async () => {
+      await createQuestion(db, { statement: 'Capitale de la Gironde ?', answerLabel: 'BORDEAUX', accepted: ['Bordeaux'] })
+      await createQuestion(db, { statement: 'Autre ?', answerLabel: 'BORDEAUX', accepted: ['Bordeaux'] })
       const questionId = await play('Toulouse')
       await openDispute(db, await reload(), questionId, NOW)
       const [dispute] = await db.select().from(disputes)
@@ -214,7 +238,7 @@ describe('contestation', () => {
       await removeQuestion(db, questionId)
 
       expect(await db.select().from(disputes)).toMatchObject([{ id: dispute.id, questionId: null, submittedAnswer: 'Toulouse' }])
-      expect(await settledDisputes(db)).toMatchObject([{ id: dispute.id, statement, submittedAnswer: 'Toulouse', verdict: 'rejected' }])
+      expect((await settledDisputes(db, 1)).disputes).toMatchObject([{ id: dispute.id, statement, answerLabel: 'BORDEAUX', submittedAnswer: 'Toulouse', verdict: 'rejected' }])
       expect((await unreadNotices(db, await reload())).disputes).toMatchObject([{ id: dispute.id, statement, verdict: 'rejected' }])
     })
 
