@@ -9,6 +9,7 @@ const { serve, answerWith, breakNetwork, signIn, calls, refresh, reset } = insta
 
 const { GAME_STATE_KEY } = await import('../../composables/useGameState')
 const { DOOR_READ_MS, useQuestionRun } = await import('../../composables/useQuestionRun')
+const { recordServerTime } = await import('../../utils/serverClock')
 
 type QuestionRun = Awaited<ReturnType<typeof useQuestionRun>>
 type QuestionRunOptions = Parameters<typeof useQuestionRun>[0]
@@ -67,6 +68,21 @@ describe('déroulé d une question', () => {
     expect(secondsLeft.value).toBe(48)
   })
 
+  it('compte le chrono à l heure du serveur, pas à celle d un PC qui retarde', async () => {
+    serve(GAME_STATE_KEY, servedAt(ASCENT_TIMER_MS))
+    // Le serveur a 10 s d'avance sur le navigateur.
+    recordServerTime(NOW + 10_000, NOW, NOW)
+
+    try {
+      const { secondsLeft } = await run({ now: ref(NOW) })
+
+      expect(secondsLeft.value).toBe(50)
+    }
+    finally {
+      recordServerTime(0, 0, 0)
+    }
+  })
+
   it('ne décompte rien hors question', async () => {
     serve(GAME_STATE_KEY, gameState({ verdict: { questionId: 'q1', statement: 'Capitale ?', correct: true, answerLabel: 'BORDEAUX', submittedAnswer: 'bordeaux', lifeLost: false, focusLoss: false } }))
 
@@ -85,6 +101,23 @@ describe('déroulé d une question', () => {
     await nextTick()
 
     expect(calls()).toEqual(['fetch POST /api/game/answer'])
+  })
+
+  it('relance l envoi au chrono refusé par le réseau, trois fois au plus', async () => {
+    serve(GAME_STATE_KEY, servedAt(ASCENT_TIMER_MS))
+    breakNetwork()
+    const now = ref(NOW)
+    const { typed } = await run({ now })
+    typed.value = 'bordeaux'
+
+    for (let tick = 0; tick < 6; tick++) {
+      now.value = NOW + ASCENT_TIMER_MS + tick * 250
+      await nextTick()
+      await new Promise(resolve => setTimeout(resolve))
+    }
+
+    expect(calls()).toEqual(Array(3).fill('fetch POST /api/game/answer'))
+    expect(typed.value).toBe('bordeaux')
   })
 
   it('envoie dès l arrivée sur une question déjà expirée', async () => {

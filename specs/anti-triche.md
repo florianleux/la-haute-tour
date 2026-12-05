@@ -18,7 +18,7 @@
 
 ## Timer
 
-- **Le serveur arbitre.** La question est servie avec une échéance ; toute réponse arrivant après est traitée comme un timeout, à une marge de latence près, quoi qu'affiche le client.
+- **Le serveur arbitre.** La question est servie avec une échéance ; toute réponse arrivant après est traitée comme un timeout, à une marge de latence près (5 s), quoi qu'affiche le client. À zéro, l'écran envoie ce qui est saisi, et cette réponse est jugée sur son contenu : la marge couvre l'aller du réseau, et l'écran compte le chrono à l'heure du serveur (chaque réponse de l'API la porte), pas à celle du PC du joueur, qui peut retarder. Elle reste bornée : sans elle, couper le chrono côté client offrirait un temps de recherche illimité.
 - Le **compte à rebours visible** n'est qu'un rendu de cette échéance. Le trafiquer ne gagne rien.
 - Durées par défaut : 60 s en ascension, 60 s en rattrapage. Ces valeurs, comme toutes les autres, viennent du jeu de règles (voir [`mecanique.md`](./mecanique.md#règles-chiffrées)).
 - **Le timeout est une erreur ordinaire** : vie perdue, bonne réponse affichée, question versée au Pool Échecs.

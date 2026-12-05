@@ -3,6 +3,7 @@ import { useGameState } from './useGameState'
 import { usePlay } from './usePlay'
 import { formatCountdown } from '../utils/date'
 import { isCooldown, isDoorLocked, runningTimer } from '../utils/phase'
+import { serverNow } from '../utils/serverClock'
 import type { Ref } from 'vue'
 import type { AnswerSource } from '~~/server/utils/mechanics'
 import type { GameState } from '~~/server/utils/game'
@@ -65,6 +66,9 @@ export interface QuestionRunOptions {
 /** Cadence du décompte affiché : assez fine pour que la seconde ne saute pas. */
 const TICK_MS = 250
 
+/** Combien de fois l'envoi au chrono part, au plus, quand le réseau le refuse. */
+const AUTO_SUBMIT_ATTEMPTS = 3
+
 /** Cadence de relecture de la porte verrouillée. Voir specs/boss.md#attendre-au-camp. */
 export const DOOR_READ_MS = 30_000
 
@@ -101,11 +105,11 @@ export async function useQuestionRun(options: QuestionRunOptions = {}): Promise<
       return null
     }
 
-    return Math.max(0, Math.ceil((new Date(deadline).getTime() - now.value) / 1000))
+    return Math.max(0, Math.ceil((new Date(deadline).getTime() - serverNow(now.value)) / 1000))
   })
 
   const cooldownRemaining = computed(
-    () => formatCountdown(state.value?.cooldownUntil ?? '', now.value),
+    () => formatCountdown(state.value?.cooldownUntil ?? '', serverNow(now.value)),
   )
 
   const cooldownOver = computed(() => {
@@ -113,7 +117,7 @@ export async function useQuestionRun(options: QuestionRunOptions = {}): Promise<
     return isCooldown(state.value)
       && deadline !== null
       && deadline !== undefined
-      && now.value >= new Date(deadline).getTime()
+      && serverNow(now.value) >= new Date(deadline).getTime()
   })
 
   async function send(source: AnswerSource): Promise<void> {
@@ -144,30 +148,47 @@ export async function useQuestionRun(options: QuestionRunOptions = {}): Promise<
 
   /** Les effets, créés dans la portée de l'appelant pour être libérés avec elle. */
   function watchTheClock(): void {
-    // À zéro, on envoie ce qui est saisi : le serveur tranchera de toute façon
-    // que c'est hors délai. Sans ça l'écran resterait figé sur une question
-    // morte — y compris à l'arrivée sur une question déjà expirée, d'où
-    // l'immediate.
+    // À zéro, on envoie ce qui est saisi, et le serveur le juge sur son
+    // contenu : sa marge de latence couvre le trajet. Sans ça l'écran resterait
+    // figé sur une question morte — y compris à l'arrivée sur une question déjà
+    // expirée, d'où l'immediate. Voir specs/anti-triche.md#timer.
     //
     // Une fois par question servie, et non « tant que pending est faux » : le
     // watcher n'attend pas l'envoi, donc plusieurs passages pourraient le
-    // franchir avant que la première réponse soit partie.
+    // franchir avant que la première réponse soit partie. Un envoi refusé par le
+    // réseau repart au battement suivant, dans la limite de AUTO_SUBMIT_ATTEMPTS :
+    // sinon la relecture d'après la marge fermerait la question sur une réponse
+    // vide, et le texte saisi serait perdu.
     let autoSubmitted: string | null = null
+    let attempts = 0
+    // Qui a envoyé la première fois : une relance garde la perte de focus pour ce qu'elle est.
+    let firstSource: AnswerSource = 'player'
 
-    /** Envoie ce qui est saisi, une fois pour la question servie. */
+    /** Envoie ce qui est saisi, une fois pour la question servie — plus, si l'envoi échoue. */
     function sendOnce(source: AnswerSource): void {
       const served = runningTimer(state.value)?.id
       // Déjà partie au clic : le chrono qui tombe à zéro pendant l'animation de
       // jugement ne la renvoie pas.
-      if (!served || autoSubmitted === served || pending.value) {
+      if (!served || pending.value) {
         return
       }
 
-      autoSubmitted = served
-      send(source)
+      if (autoSubmitted !== served) {
+        autoSubmitted = served
+        attempts = 0
+        firstSource = source
+      }
+      else if (!actionFailed.value || attempts >= AUTO_SUBMIT_ATTEMPTS) {
+        return
+      }
+
+      attempts += 1
+      send(firstSource)
     }
 
-    watch(secondsLeft, (left) => {
+    // Le battement aussi, pas seulement le passage à zéro : c'est lui qui relance
+    // un envoi refusé, le décompte restant à zéro.
+    watch([secondsLeft, now], ([left]) => {
       if (left === 0) {
         sendOnce('player')
       }

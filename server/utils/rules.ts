@@ -126,7 +126,7 @@ const DEFAULT_RULES: FloorRules = {
   leechThreshold: 3,
   cooldownMs: 6 * HOUR_MS,
   cooldownAfterFailedRecoveryMs: 4 * HOUR_MS,
-  latencyGraceMs: 1_000,
+  latencyGraceMs: 5_000,
   focusGraceMs: 1_000,
   questionsPerChest: 10,
   mimicChance: 0.05,

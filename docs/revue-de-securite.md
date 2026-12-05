@@ -64,7 +64,7 @@ Les quatre failles qui bloquaient #103 (#124 à #127) sont corrigées par les co
 
 **Regardé** : `server/utils/game.ts`, `mechanics.ts`, `journey.ts`, `effects.ts`, `targets.ts`, `items.ts`, `practice.ts`, et ce qui se passe quand deux requêtes partent ensemble.
 
-- **Chrono** : l'échéance est fixée à la réservation, côté serveur ; une réponse au-delà (plus 1 s de latence) est fausse.
+- **Chrono** : l'échéance est fixée à la réservation, côté serveur ; une réponse au-delà (plus 1 s de latence) est fausse. *Depuis : marge portée à 5 s, chrono compté à l'heure du serveur — voir [`specs/anti-triche.md`](../specs/anti-triche.md#timer).*
 - **Vies, coffres, sorts, Objets** : dérivés du serveur. Le coffre se réclame par une écriture conditionnelle, l'exemplaire de sort et l'Objet se retirent en une écriture atomique, la cible d'un sort est tirée côté serveur.
 - **Question d'essai** : jugée côté serveur, n'écrit rien ; sa réponse n'est jamais envoyée avant le verdict.
 - **Faille, corrigée (#124)** : sans transaction interactive, deux requêtes simultanées lisaient le même état et écrivaient deux fois. Une réponse envoyée deux fois comptait la question vue deux fois — étage fini à moitié joué. Une tentative ouverte deux fois effaçait une Vitalité noire, et pouvait sauter une question au point de bloquer l'étage. Un rattrapage tiré deux fois doublait ses questions. Chaque lot se garde désormais sur l'état qu'il a lu, et l'écriture qui le change part en dernier.

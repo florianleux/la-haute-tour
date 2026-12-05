@@ -55,6 +55,11 @@ export interface AnsweredInput {
 /** Les seuils des succès de style et des clins d'œil. Voir specs/succes.md#style-de-jeu. */
 const QUICK_ANSWER_MS = 3_000
 const LAST_SECOND_MS = 1_000
+/**
+ * Ce que « Sur le fil » tolère après l'échéance : une seconde de trajet, pas
+ * toute la marge de latence (5 s), qui le donnerait à toute réponse envoyée à zéro.
+ */
+const LAST_SECOND_LATENCY_MS = 1_000
 const PUNCTUAL_MS = 5 * 60_000
 const NIGHT_OWL_HOURS = { from: 3, to: 5 }
 
@@ -104,7 +109,7 @@ export function earnedByAnswer(input: AnsweredInput): AchievementId[] {
     earned.push('QUICK_ANSWER')
   }
 
-  if (input.correct && input.remainingMs <= LAST_SECOND_MS) {
+  if (input.correct && input.remainingMs <= LAST_SECOND_MS && input.remainingMs >= -LAST_SECOND_LATENCY_MS) {
     earned.push('LAST_SECOND')
   }
 

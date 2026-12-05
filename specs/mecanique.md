@@ -118,6 +118,7 @@ Valeurs par défaut, celles des 6 étages sauf surcharge :
 | Échecs de rattrapage qui font une Sangsue | 3 |
 | Attente après la dernière vie perdue | 6 h |
 | Attente après un rattrapage manqué | 4 h |
+| Marge de latence d'une réponse, après l'échéance (voir [`anti-triche.md`](./anti-triche.md#timer)) | 5 s |
 | Tolérance de perte de focus | 1 s |
 | Questions résolues entre deux coffres | 10 |
 | Chance de Mimic à l'ouverture d'un coffre | 5 % |

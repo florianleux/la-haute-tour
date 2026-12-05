@@ -1,5 +1,6 @@
 import type { ComputedRef, InjectionKey, MaybeRefOrGetter, Ref } from 'vue'
 import type { GameState } from '~~/server/utils/game'
+import { serverClockHooks } from '../utils/serverClock'
 
 /** Cache key of the game state read: one name, so nobody re-types the string. */
 export const GAME_STATE_KEY = 'game-state'
@@ -23,7 +24,7 @@ export interface GameStateRead {
 export async function useGameState(): Promise<GameStateRead> {
   const { data, error, status, refresh } = await useAsyncData<GameState | null>(
     GAME_STATE_KEY,
-    () => $fetch<GameState>('/api/game/state', useApiFetchOptions()),
+    () => $fetch<GameState>('/api/game/state', { ...useApiFetchOptions(), ...serverClockHooks() }),
     {
       default: (): GameState | null => null,
       // Sur navigation client, l'état est déjà en cache — la page se lit
