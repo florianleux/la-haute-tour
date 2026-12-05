@@ -16,6 +16,9 @@ const ARTICLES = new Set(['le', 'la', 'les', 'un', 'une', 'des', 'du', 'de', 'l'
  */
 export function normalizeAnswer(answer: string): string {
   return answer
+    // Ligatures first: NFD does not split them, and the punctuation pass would
+    // erase them — « Cœur » would become « c ur ».
+    .replace(/œ/g, 'oe').replace(/Œ/g, 'Oe').replace(/æ/g, 'ae').replace(/Æ/g, 'Ae')
     .normalize('NFD')
     // Combining marks left by NFD — this is what drops the accents.
     .replace(/[̀-ͯ]/g, '')
@@ -101,13 +104,22 @@ function phoneticCode(word: string): string {
     return 'O'
   })
 
-  // Finales muettes, en boucle : « escargots » perd son s, puis son t.
-  let previous: string
-  do {
-    previous = code
-    code = code.replace(/(?:ent|es|s|t|d|p|z|x|g)$/, '')
-  } while (code !== previous && code.length > 1)
-  code = code.replace(/e$/, '')
+  // Le s du pluriel tombe d'abord : « Achéménides » s'entend comme « Achéménide ».
+  // Un e muet derrière lui fait entendre la consonne qui le précède — le d
+  // d'« Achéménide », le z de « rose » — et clôt les finales. Sans e, les
+  // consonnes finales tombent en boucle : « escargot » perd son t.
+  code = code.replace(/s$/, '')
+
+  if (code.endsWith('e')) {
+    code = code.slice(0, -1)
+  }
+  else {
+    let previous: string
+    do {
+      previous = code
+      code = code.replace(/(?:ent|s|t|d|p|z|x|g)$/, '')
+    } while (code !== previous && code.length > 1)
+  }
 
   code = code.replace(/y/g, 'i')
   code = code.replace(/(.)\1+/g, '$1')
@@ -144,8 +156,12 @@ function digitsOf(normalized: string): string {
   return (normalized.match(/[0-9]/g) ?? []).join('')
 }
 
-/** Edit distance, two rows at a time — the strings here are short. */
+/**
+ * Edit distance, two letters swapped counting as one edit — « Serraeu » is one
+ * slip from « Serreau », not two. Three rows at a time: the strings are short.
+ */
 function editDistance(a: string, b: string): number {
+  let beforePrevious: number[] = []
   let previous = Array.from({ length: b.length + 1 }, (_, index) => index)
 
   for (let i = 1; i <= a.length; i++) {
@@ -157,8 +173,13 @@ function editDistance(a: string, b: string): number {
         current[j - 1]! + 1,
         previous[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1),
       )
+
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+        current[j] = Math.min(current[j]!, beforePrevious[j - 2]! + 1)
+      }
     }
 
+    beforePrevious = previous
     previous = current
   }
 
@@ -166,13 +187,51 @@ function editDistance(a: string, b: string): number {
 }
 
 /** Un mot qui porte une valeur — un chiffre, un chiffre romain — n'a droit à aucun jeu. */
-function carriesValue(codes: string[]): boolean {
-  return codes.some(code => code.startsWith('#') || /[0-9]/.test(code))
+function carriesValue(word: string): boolean {
+  return /[0-9]/.test(word) || ROMAN.test(word)
 }
 
 function soundsLike(a: string, b: string): boolean {
   const heard = new Set(phoneticKeys(a))
   return phoneticKeys(b).some(key => heard.has(key))
+}
+
+/**
+ * Une initiale vaut le mot qu'elle ouvre : « A. Fleming », « I. Fleming ». Sept
+ * initiales courantes — C, D, I, L, M, V, X — sont aussi des chiffres romains
+ * valides ; en face d'un vrai chiffre romain, une lettre seule n'est donc pas une
+ * initiale : « Louis I » ne doit pas valoir « Louis II ».
+ */
+function isInitialOf(word: string, other: string): boolean {
+  return (word.length === 1 && !ROMAN.test(other) && other.startsWith(word))
+    || (other.length === 1 && !ROMAN.test(word) && word.startsWith(other))
+}
+
+/**
+ * Deux réponses de même longueur, mot à mot : chaque mot doit s'entendre comme
+ * son vis-à-vis ou en être l'initiale, sauf **un seul**, qui doit passer `slip`.
+ * C'est la forme commune du prénom à un son près et de la faute de frappe.
+ */
+function withinOneSlip(
+  candidate: string,
+  expected: string,
+  minWords: number,
+  slip: (word: string, other: string) => boolean,
+): boolean {
+  const got = candidate.split(' ')
+  const want = expected.split(' ')
+
+  if (got.length < minWords || got.length !== want.length) {
+    return false
+  }
+
+  // Une initiale ne vaut que dans une réponse de plusieurs mots : seule, « K »
+  // ne dit rien de « KW ».
+  const slips = got
+    .map((word, index) => [word, want[index]!] as const)
+    .filter(([word, other]) => !soundsLike(word, other) && !(got.length > 1 && isInitialOf(word, other)))
+
+  return slips.length <= 1 && slips.every(([word, other]) => slip(word, other))
 }
 
 /**
@@ -193,47 +252,155 @@ function soundsLike(a: string, b: string): boolean {
  * n'est pas « Alexander Fleming », c'est quelqu'un d'autre.
  */
 function withinOneWord(candidate: string, expected: string): boolean {
-  const got = candidate.split(' ').filter(Boolean)
-  const want = expected.split(' ').filter(Boolean)
-
-  if (got.length < 2 || got.length !== want.length) {
-    return false
-  }
-
-  let loose = 0
-
-  for (const [index, word] of got.entries()) {
-    const other = want[index]!
-    if (soundsLike(word, other)) {
-      continue
-    }
-
-    // Une initiale vaut le mot qu'elle ouvre : « A. Fleming », « I. Fleming ».
-    // Testé avant la valeur, parce que sept initiales courantes — C, D, I, L, M,
-    // V, X — sont aussi des chiffres romains valides. En face d'un vrai chiffre
-    // romain, en revanche, une lettre seule n'est pas une initiale : « Louis I »
-    // ne doit pas valoir « Louis II ».
-    if ((word.length === 1 && !ROMAN.test(other) && other.startsWith(word))
-      || (other.length === 1 && !ROMAN.test(word) && word.startsWith(other))) {
-      continue
-    }
-
+  return withinOneSlip(candidate, expected, 2, (word, other) => {
     const codes = [...phoneticKeys(word), ...phoneticKeys(other)]
-    if (carriesValue(codes)) {
-      return false
-    }
+    // Lu sur les codes, pas sur les mots : `1`, la nasale de « in », « un »,
+    // passe pour un chiffre, et un mot qui la porte n'a jamais de jeu. Une
+    // ambiguïté du code, gardée parce qu'elle refuse « Saint Marin » pour
+    // « Saint Martin » et « Robert Michon » pour « Robert Mitchum ».
+    return !codes.some(code => code.startsWith('#') || /[0-9]/.test(code))
+      && editDistance(phoneticKeys(word)[0]!, phoneticKeys(other)[0]!) <= 1
+  })
+}
 
-    if (editDistance(phoneticKeys(word)[0]!, phoneticKeys(other)[0]!) > 1) {
-      return false
-    }
+/** La longueur à partir de laquelle un mot a droit à une faute de frappe. */
+const TYPO_MIN_LENGTH = 7
 
-    loose += 1
-    if (loose > 1) {
-      return false
-    }
+/**
+ * La faute de frappe : « Armtrong » pour « Armstrong », « Serraeu » pour « Serreau ».
+ *
+ * Elle change parfois le son, et l'oreille la refuse alors. Sur un mot long, une
+ * lettre de travers ne fait pourtant pas un autre mot : la tolérer ne coûte rien.
+ * Sur un mot court, elle en fait un — « Rose » n'est pas « Rome » —, d'où le
+ * plancher de sept lettres. La première lettre doit être juste : c'est elle qu'on
+ * tape le plus sûrement, et celle qui distingue le plus.
+ *
+ * Un seul mot de la réponse peut porter la faute, les autres doivent s'entendre
+ * exactement, et un mot qui porte une valeur n'y a pas droit.
+ */
+function withinOneTypo(candidate: string, expected: string): boolean {
+  return withinOneSlip(candidate, expected, 1, (word, other) =>
+    Math.min(word.length, other.length) >= TYPO_MIN_LENGTH
+    && word[0] === other[0]
+    && !carriesValue(word) && !carriesValue(other)
+    && editDistance(word, other) <= 1)
+}
+
+/**
+ * Les nombres qu'un joueur écrit en toutes lettres. « un » et « une » sont des
+ * articles, déjà tombés ; « second » vaut « deuxième ».
+ */
+const NUMBER_WORDS: Record<string, number> = {
+  premier: 1, premiere: 1, second: 2, seconde: 2,
+  deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9,
+  dix: 10, onze: 11, douze: 12, treize: 13, quatorze: 14, quinze: 15, seize: 16,
+  vingt: 20, trente: 30, quarante: 40, cinquante: 50, soixante: 60, cent: 100, mille: 1000,
+}
+
+/** Ce qui relie deux nombres sans rien dire : « de 1955 à 1975 ». */
+const NUMBER_LINKS = new Set(['a', 'au', 'et'])
+
+/** La valeur d'un chiffre romain déjà reconnu par ROMAN : un symbole devant un plus grand se retranche. */
+function romanValue(roman: string): number {
+  const values: Record<string, number> = { i: 1, v: 5, x: 10, l: 50, c: 100, d: 500, m: 1000 }
+
+  return [...roman].reduce((total, letter, index) => {
+    const value = values[letter]!
+    return total + (value < (values[roman[index + 1] ?? ''] ?? 0) ? -value : value)
+  }, 0)
+}
+
+/**
+ * Un nombre écrit en toutes lettres, cardinal ou ordinal : « quatre »,
+ * « quatrième », « cinquième », « neuvième ». Null sinon.
+ */
+function numberWordValue(word: string): number | null {
+  const stem = word.replace(/ieme$/, '')
+  const spellings = stem === word ? [word] : [stem, `${stem}e`, stem.replace(/u$/, ''), stem.replace(/v$/, 'f')]
+  const known = spellings.find(spelling => spelling in NUMBER_WORDS)
+
+  return known === undefined ? null : NUMBER_WORDS[known]!
+}
+
+/**
+ * La valeur d'un mot écrit en chiffres, arabes ou romains, ordinal compris :
+ * « 4 », « 4e », « 2nde », « IV », « Ier », « XVIe ». Null sinon.
+ */
+function figureValue(word: string): number | null {
+  const digits = /^(\d+)(?:er|re|e|eme|nd|nde)?$/.exec(word)?.[1]
+  if (digits !== undefined) {
+    return Number(digits)
   }
 
-  return true
+  const roman = /^([ivxlcdm]+)(?:er|e)?$/.exec(word)?.[1]
+  return roman !== undefined && ROMAN.test(roman) ? romanValue(roman) : null
+}
+
+/**
+ * La réponse, ses nombres écrits en chiffres : « Philippe IV » et « Philippe 4 »,
+ * « les Quarante-Cinq » et « les 45 » se lisent pareil.
+ *
+ * Seuls les nombres en lettres se composent : une dizaine suivie d'une unité
+ * s'additionne (« dix-sept », « quarante-cinq »), et soixante prend aussi dix à
+ * dix-neuf (« soixante-douze »). « quatre-vingts » et « deux mille » ne se
+ * composent pas. Des chiffres côte à côte restent distincts : « 20 5 » n'est pas
+ * « 25 ». Un mot qui relie deux nombres tombe.
+ */
+function withFigures(normalized: string): string {
+  const words: (string | number)[] = []
+  let composable = false
+
+  for (const word of normalized.split(' ')) {
+    // Avant les chiffres romains : « dix » en est un, qui vaudrait 509.
+    const spelled = numberWordValue(word)
+    const value = spelled ?? figureValue(word)
+    const last = words.at(-1)
+
+    if (composable && spelled !== null && typeof last === 'number'
+      && last % 10 === 0 && last >= 10 && last < 100 && spelled < (last === 60 ? 20 : 10)) {
+      words[words.length - 1] = last + spelled
+    }
+    else {
+      words.push(value ?? word)
+    }
+
+    composable = spelled !== null
+  }
+
+  return words
+    .filter((word, index) => !(typeof word === 'string' && NUMBER_LINKS.has(word)
+      && typeof words[index - 1] === 'number' && typeof words[index + 1] === 'number'))
+    .join(' ')
+}
+
+/**
+ * Les mots recollés : « Chambon su rlignon », « tri nitro toluène ». À l'oreille,
+ * sauf si un mot porte une valeur, d'un côté ou de l'autre : le recollage la
+ * fondrait dans le mot d'avant — « Louisi » vaudrait « Louis II », et le code
+ * phonétique, qui replie les doubles, ferait de « 1880 » « 180 ». Il faut alors
+ * les mêmes lettres : « Mc Cormick » reste « McCormick ». Jamais avec la faute de
+ * frappe : recollés, deux mots courts en font un long, et « Rose Bowl » vaudrait
+ * « Rome Bowl ».
+ */
+function sameOnceJoined(candidate: string, expected: string): boolean {
+  const got = candidate.replace(/ /g, '')
+  const want = expected.replace(/ /g, '')
+
+  return got === want
+    || (!`${candidate} ${expected}`.split(' ').some(carriesValue) && soundsLike(got, want))
+}
+
+/**
+ * Une réponse comparée à une réponse acceptée, toutes deux normalisées : mêmes
+ * chiffres, puis le même son, un prénom à un son près, une faute de frappe, ou
+ * les mêmes mots une fois recollés.
+ */
+function sameAnswer(candidate: string, expected: string): boolean {
+  return digitsOf(candidate) === digitsOf(expected)
+    && (soundsLike(candidate, expected)
+      || withinOneWord(candidate, expected)
+      || withinOneTypo(candidate, expected)
+      || sameOnceJoined(candidate, expected))
 }
 
 /**
@@ -242,7 +409,8 @@ function withinOneWord(candidate: string, expected: string): boolean {
  *
  * La comparaison se fait à l'oreille, pas à la lettre : ce que le joueur sait,
  * c'est une réponse, et l'orthographe d'un nom propre n'en fait pas partie. Les
- * chiffres échappent à cette indulgence — ils portent la réponse eux-mêmes.
+ * chiffres échappent à cette indulgence — ils portent la réponse eux-mêmes —,
+ * mais pas leur écriture : « 4 » vaut « IV » et « quatre ».
  *
  * An empty answer is always wrong — otherwise a short accepted answer would sit
  * within earshot of saying nothing at all.
@@ -253,14 +421,8 @@ export function isAnswerAccepted(answer: string, acceptedAnswers: string[]): boo
     return false
   }
 
-  const figures = digitsOf(candidate)
-
   return acceptedAnswers.some((accepted) => {
     const expected = normalizeAnswer(accepted)
-    if (digitsOf(expected) !== figures) {
-      return false
-    }
-
-    return soundsLike(candidate, expected) || withinOneWord(candidate, expected)
+    return sameAnswer(candidate, expected) || sameAnswer(withFigures(candidate), withFigures(expected))
   })
 }
