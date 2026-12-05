@@ -60,10 +60,10 @@
 
   <BaseSection title="Historique" class="mt-10">
     <template #lead>
-      Les derniers verdicts rendus, le plus récent en tête.
+      Les verdicts rendus, le plus récent en tête, par pages de vingt.
     </template>
 
-    <BaseNotice v-if="failed">
+    <BaseNotice v-if="historyFailed">
       Impossible de lire l'historique. Recharge la page.
     </BaseNotice>
 
@@ -79,6 +79,10 @@
           — {{ formatDayTime(dispute.settledAt) }}
         </template>
 
+        <BaseHint class="mt-1">
+          Attendue : <AnswerLabel :label="dispute.answerLabel" />
+        </BaseHint>
+
         <template #aside>
           <span class="font-semibold first-letter:uppercase" :class="VERDICT_TONES[dispute.verdict]">
             {{ VERDICT_LABELS[dispute.verdict] }}
@@ -86,6 +90,13 @@
         </template>
       </DisputeRow>
     </BaseList>
+
+    <BasePagination
+      v-model="historyPage"
+      :page-count="historyPageCount"
+      :disabled="historyLoading"
+      class="mt-4"
+    />
   </BaseSection>
 </template>
 
@@ -94,7 +105,15 @@ import type { DisputeVerdict } from '~~/server/utils/disputes'
 
 // La file d'arbitrage, en tête du dashboard : l'admin la voit dès sa connexion.
 // Voir specs/admin.md#notification-des-contestations.
-const { disputes, history, failed, loading, settle } = await useAdminDisputes()
+const { disputes, failed, loading, settle } = await useAdminDisputes()
+const {
+  disputes: history,
+  page: historyPage,
+  pageCount: historyPageCount,
+  failed: historyFailed,
+  loading: historyLoading,
+  refresh: refreshHistory,
+} = await useAdminDisputeHistory()
 
 const settleFailed = ref(false)
 // Le bouton exact sur lequel on vient de cliquer : lui seul montre son loader,
@@ -109,6 +128,17 @@ async function decide(id: number, verdict: DisputeVerdict): Promise<void> {
   deciding.value = `${id}:${verdict}`
   settleFailed.value = !(await settle(id, verdict))
   deciding.value = null
+  // Le verdict rendu rejoint l'historique, en tête : on y revient. Changer de
+  // page relit déjà, sur la première on relit soi-même.
+  if (settleFailed.value) {
+    return
+  }
+  if (historyPage.value === 1) {
+    await refreshHistory()
+  }
+  else {
+    historyPage.value = 1
+  }
 }
 
 // La première lecture n'a encore rien à montrer : on montre la forme de la file.
@@ -122,10 +152,9 @@ const empty = computed(
     : 'Aucune contestation en attente.'),
 )
 
-// L'historique se lit avec la file, dans la même requête : vide, il ne le dit
-// qu'une fois la lecture finie.
+// Vide, l'historique ne le dit qu'une fois sa lecture finie.
 const historyEmpty = computed(
-  () => (history.value.length || failed.value || loading.value ? null : 'Aucun verdict rendu.'),
+  () => (history.value.length || historyFailed.value || historyLoading.value ? null : 'Aucun verdict rendu.'),
 )
 
 /** La couleur de chaque verdict, sur le fond sombre de l'admin. */

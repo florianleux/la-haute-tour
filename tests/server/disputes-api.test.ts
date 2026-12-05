@@ -19,11 +19,13 @@ const { default: disputableHandler } = await import('../../server/api/game/dispu
 const { default: openHandler } = await import('../../server/api/game/disputes.post')
 const { default: queueHandler } = await import('../../server/api/admin/disputes/index.get')
 const { default: settleHandler } = await import('../../server/api/admin/disputes/[id].put')
+const { default: historyHandler } = await import('../../server/api/admin/disputes/history.get')
 
 const disputable = mountHandler('/disputable-errors', disputableHandler)
 const open = mountHandler('/disputes', openHandler)
 const queue = mountHandler('/disputes', queueHandler)
 const settle = mountRoute('put', '/disputes/:id', settleHandler)
+const history = mountHandler('/disputes/history', historyHandler)
 
 const NOW = new Date('2026-09-03T12:00:00.000Z')
 
@@ -100,10 +102,16 @@ describe('contestation par l API', () => {
     ))
 
     expect(settled.status).toBe(200)
-    const after = await (await queue(apiRequest('http://test/disputes', adminCookie))).json()
-    expect(after.disputes).toEqual([])
-    expect(after.history).toMatchObject([{ id: pending[0].id, submittedAnswer: 'Bordo', verdict: 'accepted' }])
+    expect((await (await queue(apiRequest('http://test/disputes', adminCookie))).json()).disputes)
+      .toEqual([])
+    expect(await (await history(apiRequest('http://test/disputes/history?page=1', adminCookie))).json())
+      .toMatchObject({ pageCount: 1, disputes: [{ id: pending[0].id, submittedAnswer: 'Bordo', verdict: 'accepted' }] })
     expect((await loadPlayer(db, playerId)).lives).toBe(4)
+  })
+
+  it('garde l historique à l admin, et refuse une page qui n en est pas une', async () => {
+    expect((await history(apiRequest('http://test/disputes/history', playerCookie))).status).toBe(403)
+    expect((await history(apiRequest('http://test/disputes/history?page=0', adminCookie))).status).toBe(400)
   })
 
   it('refuse un verdict qui n en est pas un', async () => {
