@@ -8,16 +8,19 @@
 
 La comparaison se fait **à l'oreille, pas à la lettre**. Ce que le joueur sait, c'est une réponse ; l'orthographe d'un nom propre n'en fait pas partie. Compter les caractères ne sait pas faire la différence entre une graphie et une erreur : « Sarkosy » est à une lettre de « Sarkozy » et se prononce pareil, « Rose » est à une lettre de « Rome » et n'a rien à voir.
 
-- **Normalisation** d'abord : trimming, lowercase, suppression des accents, des articles et de la ponctuation.
+- **Normalisation** d'abord : trimming, lowercase, ligatures dépliées (« œ » = oe, « æ » = ae), suppression des accents, des articles et de la ponctuation.
 - **Chiffres identiques**, sans aucune tolérance. Se tromper d'un chiffre dans une année, ce n'est pas mal l'écrire, c'est répondre autre chose : « 1880 » ne vaut pas « 1889 ».
 - **Chiffres romains identiques**, pour la même raison : « Louis IX » n'est pas « Louis II ».
-- **Même son** pour le reste. Chaque mot est réduit à un code phonétique français — `ph` = f, `s` entre deux voyelles = z, doubles repliées, nasales, finales muettes — et deux réponses se valent si leurs codes coïncident.
+- **L'écriture d'un nombre ne compte pas**, sa valeur si : « Philippe 4 » vaut « Philippe IV », « les 45 » vaut « les Quarante-Cinq ». Les ordinaux aussi : « Maximilien 1er » et « François premier » valent « Ier », « 16e siècle » vaut « XVIe siècle », « 4e République » vaut « Quatrième République », « 2nde » vaut « Seconde ». Seuls les nombres **en lettres** se composent : une dizaine suivie d'une unité s'additionne (« dix-huit », « quarante-cinq »), soixante prend aussi dix à dix-neuf (« soixante-douze ») ; « quatre-vingts » ou « deux mille » ne se composent pas. Des chiffres côte à côte restent distincts : « 20 5 » ne vaut pas « 25 ». « à », « au » ou « et » entre deux nombres tombent : « 1955 à 1975 » vaut « 1955-1975 ».
+- **Même son** pour le reste. Chaque mot est réduit à un code phonétique français — `ph` = f, `s` entre deux voyelles = z, doubles repliées, nasales, finales muettes — et deux réponses se valent si leurs codes coïncident. Le s du pluriel tombe d'abord : « Achéménide » vaut « Achéménides ». Un e muet derrière lui fait entendre la consonne qui le précède, qui reste — « Rose » ne vaut pas « Rod » ; sans e, les consonnes finales muettes tombent.
+- **Les espaces ne comptent pas** : recollée, « chambon su rlignon » vaut « Chambon sur Lignon », « tri nitro toluène » vaut « Trinitrotoluène ». Quand un mot porte une valeur — un chiffre, un chiffre romain —, recoller exige les mêmes lettres : à l'oreille, le recollage fondrait la valeur dans le mot d'avant (« Louisi » ne vaut pas « Louis II », « 1800 » ne vaut pas « 1880 »), mais « Mc Cormick » vaut « McCormick ».
+- **Une faute de frappe sur un mot long** : une lettre en trop, en moins, changée, ou deux lettres inversées, sur un mot d'au moins **sept lettres** dont la première est juste. « Armtrong » vaut « Armstrong », « Serraeu » vaut « Serreau », « Berloiz » vaut « Berlioz ». Un seul mot de la réponse peut la porter, les autres doivent s'entendre exactement, et ni un chiffre ni un chiffre romain n'y a droit.
 
 Un mot contenant `ch` produit **deux lectures**, /ʃ/ comme dans « Michel » et /k/ comme dans « orchestre » ; il suffit qu'une coïncide.
 
 Ce que cela accepte : « Bordo » pour Bordeaux, « Flemming » pour Fleming, « Vanesa » pour Vanessa, « Escargots » pour Escargot, « Nabukodonosor » pour Nabuchodonosor.
 
-Ce que cela refuse, et qui passait avant : « Rose » pour Rome, « Manet » pour Monet, toute année fausse d'un chiffre. Et, assumé, **la faute de frappe qui change le son** — « Berloiz » pour Berlioz. C'est la contrepartie du principe : si c'est l'oreille qui tranche, une inversion de doigts qui change la prononciation est une autre réponse. À rouvrir seulement si ça mord en jeu, et jamais par une tolérance au caractère près, qui ramènerait « Rose » pour « Rome » par la même porte.
+Ce que cela refuse : « Rose » pour Rome, « Manet » pour Monet, toute année fausse d'un chiffre. La faute de frappe ne passe que sur un mot long : sur un mot court, une lettre fait un autre mot. Le plancher de sept lettres vient des contestations — elles ont montré des joueurs refusés pour une lettre sur un nom qu'ils connaissaient — et c'est lui qui empêche « Rose » de valoir « Rome ». La faute de frappe ne s'applique jamais aux mots recollés : recollés, deux mots courts en font un long, et « Rose Bowl » vaudrait « Rome Bowl ».
 
 Un choix de conception à connaître : replier les doubles avant de traiter le `s` intervocalique fait passer « Vanesa », au prix de confondre « poisson » et « poison ». Arbitré en faveur du premier — le deck répond surtout des noms propres.
 
@@ -29,11 +32,12 @@ Le prénom est donc **facultatif, mais engageant** : rien n'oblige à le donner,
 
 Restent les cas où le prénom est **juste mais autrement écrit** — « Yann » pour « Ian », « Alexandre » pour « Alexander », ou réduit à son initiale. Donc, sur une réponse d'**au moins deux mots** : un seul mot peut être à un son près, les autres doivent s'entendre exactement. Le nom de famille ancre la réponse, le prénom a le jeu. Une **initiale** vaut le mot qu'elle ouvre.
 
-Trois garde-fous :
+Quatre garde-fous :
 
 - Une réponse d'**un seul mot** n'a aucun jeu — « Rose » ne vaudra jamais « Rome ».
 - Un mot qui porte une **valeur** n'en a aucun non plus — « Charles II » ne vaut pas « Charles III ».
 - **Un seul** mot peut flotter. Deux, et c'est refusé.
+- Un mot qui porte la nasale « in » ou « un » n'a pas de jeu non plus : son code phonétique la note `1`, que la règle de la valeur prend pour un chiffre. Une ambiguïté du code, gardée parce qu'elle refuse « Saint Marin » pour « Saint Martin » et « Robert Michon » pour « Robert Mitchum ».
 
 Aligner plusieurs noms pour ratisser ne marche pas non plus : le nombre de mots doit correspondre.
 

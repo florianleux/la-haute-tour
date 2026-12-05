@@ -13,6 +13,12 @@ describe('normalisation', () => {
   it('rend une chaîne vide pour une réponse vide', () => {
     expect(normalizeAnswer('   ')).toBe('')
   })
+
+  it('lit les ligatures œ et æ comme leurs deux lettres', () => {
+    expect(normalizeAnswer('Cœur de Marie')).toBe('coeur marie')
+    expect(isAnswerAccepted('soeur fidelma', ['Sœur Fidelma'])).toBe(true)
+    expect(isAnswerAccepted('Aesir', ['Æsir'])).toBe(true)
+  })
 })
 
 describe('lectures phonétiques', () => {
@@ -59,7 +65,7 @@ describe('validation à l oreille', () => {
     expect(isAnswerAccepted('Escargots', ['Escargot'])).toBe(true)
   })
 
-  it('refuse une faute qui change le son, même d une seule lettre', () => {
+  it('refuse une faute qui change le son sur un mot court', () => {
     expect(isAnswerAccepted('Rose', ['Rome'])).toBe(false)
     expect(isAnswerAccepted('Manet', ['Monet'])).toBe(false)
   })
@@ -72,6 +78,17 @@ describe('validation à l oreille', () => {
     expect(isAnswerAccepted('', accepted)).toBe(false)
     expect(isAnswerAccepted('   ', accepted)).toBe(false)
     expect(isAnswerAccepted('', ['ok'])).toBe(false)
+  })
+
+  it('accepte le singulier d un pluriel en -es, et l inverse', () => {
+    expect(isAnswerAccepted('achéménide', ['Achéménides'])).toBe(true)
+    expect(isAnswerAccepted('salomonides', ['Salomonide'])).toBe(true)
+    expect(isAnswerAccepted('scombridé', ['Scombridés'])).toBe(true)
+  })
+
+  it('garde la consonne que le e muet fait entendre', () => {
+    expect(isAnswerAccepted('Rod', ['Rose'])).toBe(false)
+    expect(isAnswerAccepted('Rate', ['Rat'])).toBe(false)
   })
 })
 
@@ -97,6 +114,44 @@ describe('chiffres', () => {
 
   it('accepte le bon chiffre romain, la casse mise à part', () => {
     expect(isAnswerAccepted('louis ix', ['Louis IX'])).toBe(true)
+  })
+
+  it('refuse une année fausse même quand ses chiffres doublés se replient', () => {
+    expect(isAnswerAccepted('1800', ['1880'])).toBe(false)
+    expect(isAnswerAccepted('Apollo 1', ['Apollo 11'])).toBe(false)
+    expect(isAnswerAccepted('Route 66', ['Route 6'])).toBe(false)
+  })
+
+  it('accepte un nombre écrit en chiffres, en lettres ou en chiffres romains', () => {
+    expect(isAnswerAccepted('philippe 4', ['Philippe IV'])).toBe(true)
+    expect(isAnswerAccepted('charles 3', ['Charles III'])).toBe(true)
+    expect(isAnswerAccepted('les 45', ['Les Quarante-Cinq'])).toBe(true)
+    expect(isAnswerAccepted('les 1000', ['Les Mille'])).toBe(true)
+    expect(isAnswerAccepted('Louis dix-huit', ['Louis XVIII'])).toBe(true)
+    expect(isAnswerAccepted('72', ['soixante-douze'])).toBe(true)
+  })
+
+  it('accepte un ordinal, quelle que soit son écriture', () => {
+    expect(isAnswerAccepted('maximilien 1er', ['Maximilien Ier'])).toBe(true)
+    expect(isAnswerAccepted('François premier', ['François Ier'])).toBe(true)
+    expect(isAnswerAccepted('16e siecle', ['XVIe siècle'])).toBe(true)
+    expect(isAnswerAccepted('4e République', ['Quatrième République'])).toBe(true)
+    expect(isAnswerAccepted('2nde guerre mondiale', ['Seconde Guerre mondiale'])).toBe(true)
+  })
+
+  it('garde un nombre faux pour faux, quelle que soit son écriture', () => {
+    expect(isAnswerAccepted('philippe 3', ['Philippe IV'])).toBe(false)
+    expect(isAnswerAccepted('les 44', ['Les Quarante-Cinq'])).toBe(false)
+    expect(isAnswerAccepted('5e République', ['Quatrième République'])).toBe(false)
+  })
+
+  it('n additionne pas des nombres tapés en chiffres', () => {
+    expect(isAnswerAccepted('20 5', ['25'])).toBe(false)
+  })
+
+  it('accepte « à » entre deux années là où la réponse met un tiret', () => {
+    expect(isAnswerAccepted('1955 à 1975', ['1955-1975'])).toBe(true)
+    expect(isAnswerAccepted('1955 à 1976', ['1955-1975'])).toBe(false)
   })
 })
 
@@ -152,7 +207,56 @@ describe('prénom et nom', () => {
     expect(isAnswerAccepted('Manet', ['Monet'])).toBe(false)
   })
 
+  it('n accorde aucun jeu à un mot qui porte la nasale « in » ou « un »', () => {
+    expect(isAnswerAccepted('Saint Marin', ['Saint Martin'])).toBe(false)
+    expect(isAnswerAccepted('Robert Michon', ['Robert Mitchum'])).toBe(false)
+  })
+
+  it('ne lit pas d initiale dans une réponse d un seul mot', () => {
+    expect(isAnswerAccepted('K', ['KW'])).toBe(false)
+  })
+
   it('n accorde aucun jeu à un chiffre romain', () => {
     expect(isAnswerAccepted('Charles III', ['Charles II'])).toBe(false)
+  })
+})
+
+describe('espaces', () => {
+  it('accepte une réponse aux espaces mal placés', () => {
+    expect(isAnswerAccepted('chambon su rlignon', ['Chambon sur Lignon'])).toBe(true)
+    expect(isAnswerAccepted('tri nitro toluene', ['Trinitrotoluène'])).toBe(true)
+    expect(isAnswerAccepted('rond ebosse', ['Ronde-bosse'])).toBe(true)
+    expect(isAnswerAccepted('mc cormick', ['McCormick'])).toBe(true)
+  })
+
+  it('ne recolle à l oreille rien de ce qui porte une valeur', () => {
+    expect(isAnswerAccepted('Louisi', ['Louis II'])).toBe(false)
+    expect(isAnswerAccepted('Louis X', ['Louis'])).toBe(false)
+  })
+})
+
+describe('faute de frappe', () => {
+  it('accepte une lettre de travers sur un mot long', () => {
+    expect(isAnswerAccepted('armtrong', ['Armstrong'])).toBe(true)
+    expect(isAnswerAccepted('torquamada', ['Torquemada'])).toBe(true)
+    expect(isAnswerAccepted('huckelberry finn', ['Huckleberry Finn'])).toBe(true)
+    expect(isAnswerAccepted('stade du roi baudoin', ['Stade du Roi Baudouin'])).toBe(true)
+  })
+
+  it('compte deux lettres inversées comme une seule faute', () => {
+    expect(isAnswerAccepted('serraeu', ['Serreau'])).toBe(true)
+    expect(isAnswerAccepted('Berloiz', ['Berlioz'])).toBe(true)
+  })
+
+  it('refuse la faute de frappe sur un mot de moins de sept lettres', () => {
+    expect(isAnswerAccepted('Monnet', ['Mounet'])).toBe(false)
+  })
+
+  it('refuse la faute de frappe sur la première lettre', () => {
+    expect(isAnswerAccepted('jukurrpa', ['Tjukurrpa'])).toBe(false)
+  })
+
+  it('n accorde la faute de frappe qu à un seul mot', () => {
+    expect(isAnswerAccepted('huckelberry fish', ['Huckleberry Finn'])).toBe(false)
   })
 })
