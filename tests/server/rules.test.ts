@@ -41,13 +41,10 @@ describe('jeu de règles', () => {
     })
   })
 
-  it('durcit le rattrapage en montant, et rien d autre', () => {
-    const recovery = [[3, 1], [4, 2], [6, 3], [7, 4], [8, 5], [9, 6]]
-    expect(recovery).toHaveLength(FLOOR_COUNT)
-
-    recovery.forEach(([recoveryQuestions, recoverySuccessesToResume], index) => {
-      expect(rulesForFloor(index + 1)).toEqual({ ...rules, recoveryQuestions, recoverySuccessesToResume })
-    })
+  it('applique les mêmes règles à chaque étage', () => {
+    for (let floor = 1; floor <= FLOOR_COUNT; floor++) {
+      expect(rulesForFloor(floor)).toEqual(rules)
+    }
   })
 })
 

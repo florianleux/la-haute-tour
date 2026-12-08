@@ -14,7 +14,7 @@ il se lit ici. Tout nouveau terme s'ajoute d'abord à ce tableau.
 
 | Terme | Nom en code | Définition |
 |-------|-------------|------------|
-| **Étage** | `floor` | Un des 6 groupes de questions traversés dans l'ordre. Les questions y sont réparties au hasard à l'import : les 6 étages sont équivalents par leurs questions ; seul le rattrapage se durcit en montant, voir [`mecanique.md`](./mecanique.md). |
+| **Étage** | `floor` | Un des 6 groupes de questions traversés dans l'ordre. Les questions y sont réparties au hasard à l'import : les 6 étages sont équivalents, par leurs questions comme par leurs règles, voir [`mecanique.md`](./mecanique.md). |
 | **Ascension** | `ascent` | Progression du joueur à travers les questions de l'étage courant. |
 | **Tentative** | `attempt` | Période de jeu qui va des vies pleines jusqu'à la perte de la dernière vie. S'achève en attente, ou se poursuit si une contestation rend une vie. Sa longueur se compte en questions vues, et n'est inscrite qu'au moment où la suivante s'ouvre. |
 | **Vies** | `lives` | Unités perdues sur erreur. Restaurées au nombre plein à chaque reprise après attente. |

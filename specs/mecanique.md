@@ -111,8 +111,8 @@ Valeurs par défaut, celles des 6 étages sauf surcharge :
 | Vies par tentative | 3 |
 | Timer d'une question d'ascension | 60 s |
 | Timer d'une question de rattrapage | 60 s |
-| Questions tirées au rattrapage | 3 (voir ci-dessous) |
-| Bonnes réponses pour se débloquer | 1 (voir ci-dessous) |
+| Questions tirées au rattrapage | 3 |
+| Bonnes réponses pour se débloquer | 1 |
 | Taille minimale du pool pour déclencher un rattrapage | 3 |
 | Réussites consécutives pour sortir du pool | 3 |
 | Échecs de rattrapage qui font une Sangsue | 3 |
@@ -129,16 +129,7 @@ Valeurs par défaut, celles des 6 étages sauf surcharge :
 | Indulgence — facteur sur les questions tirées au rattrapage | 2 |
 | Répit — facteur sur la durée d'attente | 2 |
 
-Faire diverger un étage revient à surcharger une de ces valeurs pour cet étage ; aucun autre code ne change. Seul le rattrapage diverge aujourd'hui, et il se durcit en montant :
-
-| Étage | Questions tirées | Bonnes réponses pour se débloquer |
-|---|---|---|
-| 1 | 3 | 1 |
-| 2 | 4 | 2 |
-| 3 | 6 | 3 |
-| 4 | 7 | 4 |
-| 5 | 8 | 5 |
-| 6 | 9 | 6 |
+Faire diverger un étage revient à surcharger une de ces valeurs pour cet étage ; aucun autre code ne change. Aucun étage ne diverge aujourd'hui : le rattrapage est le même partout (3 questions tirées, 1 bonne réponse pour se débloquer).
 
 ### Ce que les Sorts modifient
 

@@ -67,7 +67,7 @@ describe('attente et rattrapage', () => {
 
   describe('pool venu des étages précédents', () => {
     it('tire le rattrapage dans les erreurs d un étage déjà quitté', async () => {
-      const ids = await fillPool(rulesForFloor(2).recoveryQuestions)
+      const ids = await fillPool(rules.recoveryQuestions)
       await db.update(users).set({ currentFloor: 2, floorSeen: 0 }).where(eq(users.id, player.id))
       await createQuestion(db, { floor: 2, statement: 'Encore à voir au 2 ?' })
 
@@ -75,27 +75,6 @@ describe('attente et rattrapage', () => {
 
       expect(state.phase).toBe('recovery')
       expect(ids).toContain(state.question?.id)
-    })
-  })
-
-  describe('pool plus petit que le tirage', () => {
-    beforeEach(async () => {
-      await fillPool(3)
-      await db.update(users).set({ currentFloor: 6, floorSeen: 0 }).where(eq(users.id, player.id))
-      await createQuestion(db, { floor: 6, statement: 'Encore à voir au 6 ?' })
-    })
-
-    it('annonce ce que le pool peut donner', async () => {
-      const state = await readGameState(db, await reload(), afterCooldown)
-
-      expect(state.nextRecovery).toEqual({ total: 3, required: 3 })
-    })
-
-    it('tire tout le pool, quota plafonné au tirage', async () => {
-      const state = await serveNextQuestion(db, await reload(), afterCooldown)
-
-      expect(state.phase).toBe('recovery')
-      expect(state.recovery).toMatchObject({ total: 3, required: 3 })
     })
   })
 
