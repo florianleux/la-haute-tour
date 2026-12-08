@@ -1,6 +1,7 @@
 import { and, eq, sql } from 'drizzle-orm'
+import { alias } from 'drizzle-orm/sqlite-core'
 import { rulesForFloor } from './rules'
-import { activeEffects, missedPool, users } from '../db/schema'
+import { activeEffects, missedPool, seenQuestions, users } from '../db/schema'
 import type { FloorRules } from './rules'
 import type { Database } from '../db/client'
 import type { User } from '../db/schema'
@@ -57,9 +58,11 @@ interface SpellEntry {
   /**
    * Ce que ce sort fait à l'instant du lancer, sur la cible. `face` est la face
    * appliquée (blanche sur soi/allié, noire sur ennemi) — chaque sort décide
-   * s'il en lit. Optionnel : Vitalité et Chronomancie n'agissent pas à l'instant.
+   * s'il en lit. `aimedQuestionId` est la question visée, quand le lanceur en
+   * vise une : seule la Purge sur soi le fait. Optionnel : Vitalité et
+   * Chronomancie n'agissent pas à l'instant.
    */
-  actInstantly?: (db: Database, target: User, face: SpellFace) => Promise<void>
+  actInstantly?: (db: Database, target: User, face: SpellFace, aimedQuestionId?: string) => Promise<void>
 }
 
 export const SPELLS: Record<SpellId, SpellEntry> = {
@@ -186,30 +189,53 @@ export function rulesWithEffects(rules: FloorRules, effects: SpellEffect[]): Flo
   )
 }
 
+/** La question est encore au Pool Échecs du joueur : celle qu'une Purge sur soi vise doit l'être. */
+export async function isInMissedPool(db: Database, user: User, questionId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ questionId: missedPool.questionId })
+    .from(missedPool)
+    .where(and(eq(missedPool.userId, user.id), eq(missedPool.questionId, questionId)))
+    .limit(1)
+
+  return row !== undefined
+}
+
 /**
  * Ce que Purge fait au Pool Échecs, selon sa face.
  *
- * Blanche, une question tirée au hasard en sort sans avoir été rejouée — le seul
- * chemin du jeu pour ça. Elle en sort comme elle en sortirait par le seuil de
- * réussites : la ligne du pool part, le passage reste vu, la progression d'étage
- * ne bouge pas.
+ * Blanche, une question en sort sans avoir été rejouée — le seul chemin du jeu
+ * pour ça. Sur soi, c'est celle que le lanceur a visée. Sur un allié, qui ne
+ * voit pas le pool qu'il touche, c'est la pire : la question aux plus d'échecs
+ * de rattrapage, donc une Sangsue d'abord, au hasard entre ex æquo. Elle en sort
+ * comme elle en sortirait par le seuil de réussites : la ligne du pool part, le
+ * passage reste vu, la progression d'étage ne bouge pas.
  *
- * Noire, la question reste et c'est son **compteur de réussites** qui retombe à
- * zéro : tout le rattrapage déjà fait sur elle est à refaire.
+ * Noire, une question tirée au hasard reste, et c'est son **compteur de
+ * réussites** qui retombe à zéro : tout le rattrapage déjà fait sur elle est à
+ * refaire.
  *
- * Sur un pool vide il n'y a rien à mordre, et le sort est gaspillé — sans
- * erreur, et sans vérification préalable au lancer : on ne bloque pas le
- * ciblage. Voir `specs/bonus.md#catalogue`.
+ * Sur le pool vide d'un allié ou d'un ennemi il n'y a rien à mordre, et le
+ * sort est gaspillé — sans erreur. Sur soi, il ne part pas : sans question à
+ * viser, castSpell le refuse avant.
+ * Voir `specs/bonus.md#catalogue` et docs/adr/0014-la-purge-blanche-se-vise.md.
  */
-async function purgePool(db: Database, target: User, face: SpellFace): Promise<void> {
+async function purgePool(db: Database, target: User, face: SpellFace, aimedQuestionId?: string): Promise<void> {
   // Tirage et coup en une seule instruction. En deux — lire puis écrire — deux
   // lanceurs simultanés pourraient désigner la même ligne et n'en toucher
   // qu'une, là où la spec en promet deux. Voir specs/bonus.md#cumul.
+  const pool = alias(missedPool, 'pool')
+  const order = face === 'curse'
+    ? sql`RANDOM()`
+    : sql`(select ${seenQuestions.recoveryFailures} from ${seenQuestions}
+        where ${seenQuestions.userId} = ${target.id}
+        and ${seenQuestions.questionId} = ${pool.questionId}) desc, RANDOM()`
   const drawn = and(
     eq(missedPool.userId, target.id),
-    eq(missedPool.questionId, sql`(select ${missedPool.questionId} from ${missedPool}
-      where ${missedPool.userId} = ${target.id}
-      order by RANDOM() limit 1)`),
+    aimedQuestionId !== undefined
+      ? eq(missedPool.questionId, aimedQuestionId)
+      : eq(missedPool.questionId, sql`(select ${pool.questionId} from ${missedPool} as ${pool}
+        where ${pool.userId} = ${target.id}
+        order by ${order} limit 1)`),
   )
 
   if (face === 'curse') {

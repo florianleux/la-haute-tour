@@ -12,7 +12,7 @@ import { activeEffects, pocketSpells } from '../db/schema'
 import { SPELL_IDS } from '../../shared/utils/spells'
 import type { Database } from '../db/client'
 import type { User } from '../db/schema'
-import type { CastView, ReceivedView } from './effects'
+import type { CastOptions, CastView, ReceivedView } from './effects'
 import type { AchievementId } from '../../shared/utils/achievements'
 import type { SpellId } from '../../shared/utils/spells'
 import type { TargetKind } from '../../shared/utils/teams'
@@ -102,9 +102,10 @@ export async function castFromPocket(
   spell: SpellId,
   kind: TargetKind,
   now: Date,
+  options: CastOptions = {},
 ): Promise<CastResultView> {
   await requireCamp(db, user, now)
-  const unlocked = await castSpell(db, user, spell, kind, now)
+  const unlocked = await castSpell(db, user, spell, kind, now, options)
 
   return { ...await readSpellPage(db, user, now), unlocked }
 }

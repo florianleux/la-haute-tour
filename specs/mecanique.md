@@ -84,7 +84,7 @@ Le Champignon appétissant, mangé pendant l'attente ou le rattrapage avant « C
   - mauvaise réponse → compteur **remis à zéro** ;
   - seuil atteint → la question **sort** du pool.
 - Une contestation acceptée fait aussi sortir la question, immédiatement : l'admin vient d'établir que la réponse était bonne. Si elle tombe pendant l'attente, la vie rendue est mise de côté (Justice divine) et rejoint les vies pleines de la tentative suivante. Voir [`validation.md`](./validation.md).
-- Le sort **Purge** en fait sortir une au hasard, sans qu'elle ait jamais été rejouée. C'est le seul moyen de quitter le pool sans y répondre, et il peut faire passer le pool sous le seuil de déclenchement du rattrapage. Voir [`bonus.md`](./bonus.md#catalogue).
+- Le sort **Purge** en fait sortir une, sans qu'elle ait jamais été rejouée : celle que le joueur choisit sur soi, la pire (une Sangsue d'abord) sur un allié. C'est le seul moyen de quitter le pool sans y répondre, et il peut faire passer le pool sous le seuil de déclenchement du rattrapage. Voir [`bonus.md`](./bonus.md#catalogue).
 - Conséquence assumée du retour à zéro : le pool dégonfle lentement, donc le rattrapage devient la norme passé les premières attentes. C'est pourquoi le Volumen, ouvert au camp, sert de fiche de révision (voir [`ecrans.md`](./ecrans.md#volumen)).
 
 ## Fin d'étage
