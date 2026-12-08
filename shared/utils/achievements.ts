@@ -97,6 +97,7 @@ const SINGULAR_IDS = [
   'MUSHROOM_EATEN',
   'MUSHROOM_CORRECT',
   'MUSHROOM_SOBER',
+  'CHRISTMAS_2026',
 ] as const
 
 export type StreakAchievementId = `STREAK_${typeof STREAK_TIERS[number]}`

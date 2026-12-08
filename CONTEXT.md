@@ -34,6 +34,7 @@ Un concept absent du glossaire s'y ajoute **avant** d'être codé.
 | Ce que les effets changent aux règles | [`server/utils/spellbook.ts`](server/utils/spellbook.ts) — `rulesWithEffects()` : un effet module, il ne remplace pas |
 | Ce que fait un sort | [`server/utils/spellbook.ts`](server/utils/spellbook.ts) — le grimoire : modulation + action instantanée, un sort = une entrée |
 | Qui peut contester, et ce qu'accepter change | [`server/utils/disputes.ts`](server/utils/disputes.ts) |
+| Qui reçoit un cadeau, et quand | [`server/utils/gifts.ts`](server/utils/gifts.ts) — le cadeau de Noël, donné d'un seul lot au premier passage au camp ; le catalogue des cadeaux dans [`shared/utils/gifts.ts`](shared/utils/gifts.ts) |
 | Qui est allié, qui est ennemi | [`shared/utils/teams.ts`](shared/utils/teams.ts) — `bondBetween()` : une relation, jamais stockée |
 | Le jour du jeu, et le jour joué | [`shared/utils/time.ts`](shared/utils/time.ts) — le jour à Paris et les jours comptés en dates, des deux côtés ; [`server/utils/playedDays.ts`](server/utils/playedDays.ts) — l'estampille d'une question ou d'une épreuve résolue |
 | Les joueurs test, et ce qu'on leur fait | [`server/utils/testPlayers.ts`](server/utils/testPlayers.ts) — création, gestes de réglage, monde scellé |
@@ -43,7 +44,7 @@ Un concept absent du glossaire s'y ajoute **avant** d'être codé.
 | Ce que coûte un départ de page | [`server/utils/focus.ts`](server/utils/focus.ts) et la détection dans [`composables/useQuestionRun.ts`](composables/useQuestionRun.ts) |
 | Le deck vu par l'administration | [`server/utils/questions.ts`](server/utils/questions.ts) |
 | Le temps et les envois du jeu | [`composables/useQuestionRun.ts`](composables/useQuestionRun.ts) — décompte, envoi, passage à la suite |
-| Les mots montrés au joueur | [`utils/`](utils/), un fichier par terme — [`spells.ts`](utils/spells.ts) (noms et effets des sorts), [`achievements.ts`](utils/achievements.ts) (noms et conditions des succès), [`teams.ts`](utils/teams.ts), [`phase.ts`](utils/phase.ts) |
+| Les mots montrés au joueur | [`utils/`](utils/), un fichier par terme — [`spells.ts`](utils/spells.ts) (noms et effets des sorts), [`achievements.ts`](utils/achievements.ts) (noms et conditions des succès), [`teams.ts`](utils/teams.ts), [`phase.ts`](utils/phase.ts), [`gifts.ts`](utils/gifts.ts) (ce que dit un cadeau sur le poster) |
 | L'écran de chargement | [`composables/useAssetsLoadingScreen.ts`](composables/useAssetsLoadingScreen.ts) — le préchargement et les pages concernées ; [`components/AssetsLoadingScreen.vue`](components/AssetsLoadingScreen.vue) — ce qu'il montre ; [`scripts/assetsLoadingScreen.ts`](scripts/assetsLoadingScreen.ts) — quels fichiers il attend |
 | Pourquoi ce choix ? | [`docs/adr/`](docs/adr/) |
 | Comment on écrit le code | [`CLAUDE.md`](CLAUDE.md) |

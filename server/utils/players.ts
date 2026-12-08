@@ -2,6 +2,7 @@ import { asc, count, eq, sql } from 'drizzle-orm'
 import { useDatabase } from '../db/client'
 import {
   achievements,
+  gifts,
   activeEffects,
   attempts,
   bossKeys,
@@ -276,5 +277,6 @@ export async function resetPlayer(db: Database, player: User, now: Date): Promis
     // disparues. Rien ne dépend de cette ligne avant les autres, donc un seul
     // aller-retour lui suffit autant qu'au reste de la remise à zéro.
     db.delete(achievements).where(eq(achievements.userId, player.id)),
+    db.delete(gifts).where(eq(gifts.userId, player.id)),
   ])
 }

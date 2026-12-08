@@ -1,11 +1,12 @@
 import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm'
-import { achievements, activeEffects, disputes, users } from '../db/schema'
+import { achievements, activeEffects, disputes, gifts, users } from '../db/schema'
 import { receivedBy } from './effects'
 import { verdictOf } from './disputes'
 import { displayNameColumn } from './names'
 import type { SQL } from 'drizzle-orm'
 import type { Database } from '../db/client'
 import type { User } from '../db/schema'
+import type { GiftId } from '~~/shared/utils/gifts'
 import type { DisputeVerdict } from './disputes'
 import type { ReceivedView } from './effects'
 import type { AchievementId } from '~~/shared/utils/achievements'
@@ -32,6 +33,8 @@ export interface SpellNotice extends ReceivedView {
 export interface Notices {
   disputes: DisputeNotice[]
   spells: SpellNotice[]
+  /** Les cadeaux reçus, pas encore lus. Voir server/utils/gifts.ts. */
+  gifts: GiftId[]
   /**
    * Les succès débloqués sans lui, dont le toast n'a pas encore été joué. Ce ne
    * sont pas des lignes du poster : l'écran les annonce en toast, comme les
@@ -50,9 +53,14 @@ function unreadSpellsOf(user: User): SQL | undefined {
   return and(receivedBy(user.id), isNull(activeEffects.noticedAt))
 }
 
+/** Ses cadeaux, pas encore lus. */
+function unreadGiftsOf(user: User): SQL | undefined {
+  return and(eq(gifts.userId, user.id), isNull(gifts.noticedAt))
+}
+
 export async function unreadNotices(db: Database, user: User): Promise<Notices> {
-  // Trois lectures indépendantes, un seul aller-retour : la base est distante.
-  const [disputeRows, spellRows, achievementRows] = await db.batch([
+  // Des lectures indépendantes, un seul aller-retour : la base est distante.
+  const [disputeRows, spellRows, achievementRows, giftRows] = await db.batch([
     db
       // L'énoncé recopié : un verdict se lit même si la question a été supprimée.
       .select({ id: disputes.id, verdict: disputes.status, statement: disputes.statement })
@@ -76,12 +84,18 @@ export async function unreadNotices(db: Database, user: User): Promise<Notices> 
       .from(achievements)
       .where(and(eq(achievements.userId, user.id), isNull(achievements.announcedAt)))
       .orderBy(achievements.unlockedAt),
+    db
+      .select({ gift: gifts.gift })
+      .from(gifts)
+      .where(unreadGiftsOf(user))
+      .orderBy(gifts.givenAt),
   ])
 
   return {
     disputes: disputeRows.map(row => ({ ...row, verdict: verdictOf(row.verdict) })),
     spells: spellRows.map(row => ({ ...row, castAt: row.castAt.toISOString() })),
     achievements: achievementRows.map(row => row.id),
+    gifts: giftRows.map(row => row.gift),
   }
 }
 
@@ -93,6 +107,7 @@ export async function unreadNotices(db: Database, user: User): Promise<Notices> 
 export interface NoticeRead {
   disputes: number[]
   spells: number[]
+  gifts: GiftId[]
 }
 
 /**
@@ -104,6 +119,7 @@ export async function markNoticesRead(db: Database, user: User, read: NoticeRead
   await db.batch([
     db.update(disputes).set({ noticedAt: now }).where(and(unreadDisputesOf(user), inArray(disputes.id, read.disputes))),
     db.update(activeEffects).set({ noticedAt: now }).where(and(unreadSpellsOf(user), inArray(activeEffects.id, read.spells))),
+    db.update(gifts).set({ noticedAt: now }).where(and(unreadGiftsOf(user), inArray(gifts.gift, read.gifts))),
   ])
 }
 

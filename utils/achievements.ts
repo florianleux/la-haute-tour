@@ -84,6 +84,7 @@ const LABELS: Record<AchievementId, string> = {
   MUSHROOM_EATEN: 'Mangez-moi Mangez-moi Mangez-moi',
   MUSHROOM_CORRECT: 'Trip Lucide',
   MUSHROOM_SOBER: 'Descente d\'acide',
+  CHRISTMAS_2026: 'Joyeux Noël',
 }
 
 /**
@@ -148,6 +149,7 @@ const CONDITIONS: Record<AchievementId, string> = {
   MUSHROOM_EATEN: 'Manger son premier champignon.',
   MUSHROOM_CORRECT: 'Donner une bonne réponse en étant intoxiqué.',
   MUSHROOM_SOBER: 'Revenir au camp après une ascension intoxiquée.',
+  CHRISTMAS_2026: 'Passer au camp pendant les fêtes de 2026.',
 }
 
 /**

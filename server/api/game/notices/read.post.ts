@@ -2,12 +2,19 @@ import { z } from 'zod'
 import { useDatabase } from '~~/server/db/client'
 import { markAchievementsAnnounced, markNoticesRead, unreadNotices } from '~~/server/utils/notices'
 import { ACHIEVEMENT_IDS } from '~~/shared/utils/achievements'
+import { GIFT_IDS } from '~~/shared/utils/gifts'
 import type { Notices } from '~~/server/utils/notices'
 
 const ids = z.array(z.number().int().positive())
 
 const bodySchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('notices'), disputes: ids, spells: ids }),
+  z.object({
+    kind: z.literal('notices'),
+    disputes: ids,
+    spells: ids,
+    // Facultatif : un onglet ouvert avant le cadeau ne l'envoie pas.
+    gifts: z.array(z.enum(GIFT_IDS)).default([]),
+  }),
   // Les toasts de ces succès débloqués sans lui viennent d'être joués.
   z.object({ kind: z.literal('achievements'), ids: z.array(z.enum(ACHIEVEMENT_IDS)) }),
 ])
