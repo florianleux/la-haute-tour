@@ -14,7 +14,7 @@
       variant="ink"
       class="text-[1.3cqw]"
       :disabled="pending"
-      @click="read({ disputes: disputes.map(notice => notice.id), spells: spells.map(notice => notice.id) })"
+      @click="read({ disputes: disputes.map(notice => notice.id), spells: spells.map(notice => notice.id), gifts })"
     >
       Tout marquer lu
     </BaseButton>
@@ -25,7 +25,10 @@
         :key="line.key"
         class="flex items-baseline justify-between gap-[1.5cqw]"
       >
-        <span v-if="line.dispute">
+        <span v-if="line.gift">
+          {{ giftLabel(line.gift) }}
+        </span>
+        <span v-else-if="line.dispute">
           Ta contestation sur « {{ line.dispute.statement }} » a été
           <strong>{{ VERDICT_LABELS[line.dispute.verdict] }}</strong>.
         </span>
@@ -49,10 +52,11 @@
 
 <script setup lang="ts">
 import type { DisputeNotice, NoticeRead, SpellNotice } from '~~/server/utils/notices'
+import type { GiftId } from '~~/shared/utils/gifts'
 
 // Les nouvelles, sur le parchemin du poster. Le survol du sort dit ce qu'il
 // fait (SpellMention). Voir specs/ecrans.md#nouvelles.
-const { disputes, spells, pending, read, announceWaiting } = await useNotices()
+const { disputes, spells, gifts, pending, read, announceWaiting } = await useNotices()
 
 onMounted(announceWaiting)
 
@@ -62,10 +66,14 @@ interface Line {
   read: NoticeRead
   dispute?: DisputeNotice
   spell?: SpellNotice
+  gift?: GiftId
 }
 
+const NOTHING: NoticeRead = { disputes: [], spells: [], gifts: [] }
+
 const lines = computed((): Line[] => [
-  ...disputes.value.map(dispute => ({ key: `dispute-${dispute.id}`, read: { disputes: [dispute.id], spells: [] }, dispute })),
-  ...spells.value.map(spell => ({ key: `spell-${spell.id}`, read: { disputes: [], spells: [spell.id] }, spell })),
+  ...gifts.value.map(gift => ({ key: `gift-${gift}`, read: { ...NOTHING, gifts: [gift] }, gift })),
+  ...disputes.value.map(dispute => ({ key: `dispute-${dispute.id}`, read: { ...NOTHING, disputes: [dispute.id] }, dispute })),
+  ...spells.value.map(spell => ({ key: `spell-${spell.id}`, read: { ...NOTHING, spells: [spell.id] }, spell })),
 ])
 </script>

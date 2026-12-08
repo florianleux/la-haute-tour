@@ -2,6 +2,7 @@ import { useAchievementAnnouncer } from './useAchievementToasts'
 import { useWriteThenReplace } from './useWriteThenReplace'
 import type { Ref } from 'vue'
 import type { DisputeNotice, NoticeRead, Notices, SpellNotice } from '~~/server/utils/notices'
+import type { GiftId } from '~~/shared/utils/gifts'
 import type { NoticesReadBody } from '~~/server/api/game/notices/read.post'
 
 /** Cache key of the notices read: one name, so nobody re-types the string. */
@@ -10,6 +11,7 @@ export const NOTICES_KEY = 'notices'
 export interface UseNotices {
   disputes: Ref<DisputeNotice[]>
   spells: Ref<SpellNotice[]>
+  gifts: Ref<GiftId[]>
   /** Une lecture est en vol : les boutons attendent. */
   pending: Ref<boolean>
   /** « OK » sur une nouvelle, ou « Tout marquer lu » : les identifiants lus. */
@@ -42,6 +44,7 @@ export async function useNotices(): Promise<UseNotices> {
   return {
     disputes: computed(() => data.value?.disputes ?? []),
     spells: computed(() => data.value?.spells ?? []),
+    gifts: computed(() => data.value?.gifts ?? []),
     pending,
     read: async (read) => {
       await send(() => postRead({ kind: 'notices', ...read }))

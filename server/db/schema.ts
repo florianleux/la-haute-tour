@@ -3,6 +3,7 @@ import { check, index, integer, primaryKey, sqliteTable, text, unique } from 'dr
 import { ACHIEVEMENT_IDS } from '../../shared/utils/achievements'
 import { FLOOR_COUNT } from '../../shared/utils/floors'
 import { GENDERS } from '../../shared/utils/genders'
+import { GIFT_IDS } from '../../shared/utils/gifts'
 import { ITEM_IDS } from '../../shared/utils/items'
 import { CHEST_STATES, SPELL_FACES, SPELL_IDS } from '../../shared/utils/spells'
 import { TEAM_IDS } from '../../shared/utils/teams'
@@ -746,6 +747,21 @@ export const achievements = sqliteTable('achievements', {
    */
   announcedAt: integer('announced_at', { mode: 'timestamp' }),
 }, table => [primaryKey({ columns: [table.userId, table.achievement] })])
+
+/**
+ * Les cadeaux reçus, un par ligne et par occasion : la clé composite empêche de
+ * recevoir deux fois le même. C'est aussi une nouvelle du poster, qui porte sa
+ * date et sa lecture comme les autres. Voir server/utils/gifts.ts.
+ */
+export const gifts = sqliteTable('gifts', {
+  userId: integer('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  gift: text('gift', { enum: GIFT_IDS }).notNull(),
+  givenAt: integer('given_at', { mode: 'timestamp' }).notNull(),
+  /** Quand le joueur a lu la nouvelle (« OK ») ; null tant qu'il ne l'a pas lue. */
+  noticedAt: integer('noticed_at', { mode: 'timestamp' }),
+}, table => [primaryKey({ columns: [table.userId, table.gift] })])
 
 /**
  * Ce que chaque étage contient. Une propriété du deck, partagée par tous les

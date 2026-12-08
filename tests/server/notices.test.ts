@@ -82,7 +82,7 @@ describe('les nouvelles', () => {
     const other = await createPlayer(db, { discordId: '2', username: 'saroumane' })
     await cast(player.id, other)
 
-    expect(await unreadNotices(db, await reload())).toEqual({ disputes: [], spells: [], achievements: [] })
+    expect(await unreadNotices(db, await reload())).toEqual({ disputes: [], spells: [], achievements: [], gifts: [] })
   })
   describe('lire', () => {
     let caster: number
@@ -95,7 +95,7 @@ describe('les nouvelles', () => {
       const read = await cast(caster, player.id)
       const kept = await cast(caster, player.id)
 
-      await markNoticesRead(db, await reload(), { disputes: [], spells: [read] }, LATER)
+      await markNoticesRead(db, await reload(), { disputes: [], spells: [read], gifts: [] }, LATER)
 
       expect((await unreadNotices(db, await reload())).spells.map(spell => spell.id)).toEqual([kept])
     })
@@ -104,7 +104,7 @@ describe('les nouvelles', () => {
       const id = await disputedError()
       await settleDispute(db, id, 'rejected', LATER)
 
-      await markNoticesRead(db, await reload(), { disputes: [id], spells: [] }, LATER)
+      await markNoticesRead(db, await reload(), { disputes: [id], spells: [], gifts: [] }, LATER)
 
       expect((await unreadNotices(db, await reload())).disputes).toEqual([])
     })
@@ -114,7 +114,7 @@ describe('les nouvelles', () => {
       await settleDispute(db, id, 'accepted', LATER)
       const spell = await cast(caster, player.id)
 
-      await markNoticesRead(db, await reload(), { disputes: [id], spells: [spell] }, LATER)
+      await markNoticesRead(db, await reload(), { disputes: [id], spells: [spell], gifts: [] }, LATER)
 
       const notices = await unreadNotices(db, await reload())
       expect([notices.disputes, notices.spells]).toEqual([[], []])
@@ -125,7 +125,7 @@ describe('les nouvelles', () => {
       const shown = await cast(caster, player.id)
       const arrived = await cast(caster, player.id)
 
-      await markNoticesRead(db, await reload(), { disputes: [], spells: [shown] }, LATER)
+      await markNoticesRead(db, await reload(), { disputes: [], spells: [shown], gifts: [] }, LATER)
 
       expect((await unreadNotices(db, await reload())).spells.map(spell => spell.id)).toEqual([arrived])
     })
@@ -133,7 +133,7 @@ describe('les nouvelles', () => {
     it('ne lit jamais les nouvelles d un autre joueur', async () => {
       const id = await cast(player.id, caster)
 
-      await markNoticesRead(db, await reload(), { disputes: [], spells: [id] }, LATER)
+      await markNoticesRead(db, await reload(), { disputes: [], spells: [id], gifts: [] }, LATER)
 
       expect((await unreadNotices(db, await loadPlayer(db, caster))).spells.map(spell => spell.id)).toEqual([id])
     })

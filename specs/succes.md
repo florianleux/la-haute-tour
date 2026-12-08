@@ -23,7 +23,7 @@ ne partagent que le mot français — en code, l'une est `achievement`, l'autre
 
 ## Catalogue
 
-**Soixante-dix-sept succès**, répartis en quinze familles.
+**Soixante-dix-huit succès**, répartis en seize familles.
 
 ### Premières fois — 5
 
@@ -206,6 +206,14 @@ taille de la fenêtre et celle de la page qu'un panneau ancré creuse. Un faux
 positif, ou un joueur qui l'appelle à la main, ne coûte rien : le succès est
 sans effet.
 
+### Fêtes — 1
+
+| Succès | Déclencheur |
+|---|---|
+| Joyeux Noël | Passer au camp entre le 8 et le 31 décembre 2026 inclus, heure de Paris, inscrit avant le 8. Vient avec le cadeau de Noël, débloqué sans lui : son toast se joue au camp. Voir [`ecrans.md`](./ecrans.md#nouvelles) |
+
+Passé l'offre, sa tuile reste sur le mur de ceux qui ne l'ont pas, « ??? » à jamais, comptée dans le total comme les autres. Il n'apporte rien : les sorts viennent du cadeau, pas du succès.
+
 ## Ce qui porte les succès
 
 Rien ne se recompte au moment de décider : le joueur porte ses compteurs, comme il
@@ -239,8 +247,8 @@ porte déjà ses questions vues. Voir
   les Haut-faits sont la bannière de la guilde, posée au camp.
 
 Tout succès a son toast, assiduité comprise. Un succès débloqué **sans** le
-joueur — contestation tranchée par l'admin, « Maudit » quand la magie noire agit
-— ne surgit pas sans rapport avec ce qu'il fait : son toast attend son prochain
+joueur — contestation tranchée par l'admin, « Maudit » quand la magie noire agit,
+« Joyeux Noël » avec le cadeau — ne surgit pas sans rapport avec ce qu'il fait : son toast attend son prochain
 retour au camp, où aucun chrono ne tourne, puis ne revient plus. Voir
 [`ecrans.md`](./ecrans.md#nouvelles).
 

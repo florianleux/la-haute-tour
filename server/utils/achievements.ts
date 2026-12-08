@@ -283,19 +283,35 @@ export async function unlock(
     return []
   }
 
-  const [granted] = await db.batch([
+  const [granted] = await db.batch(unlockWrites(db, user.id, missing, now, { announced }))
+
+  return granted.map(row => row.achievement)
+}
+
+/**
+ * Les deux écritures d'un déblocage — le palmarès et son double —, à poser dans
+ * le lot d'une autre écriture qui doit réussir ou échouer avec elles. Sans
+ * retranchement : le conflit ignoré et l'union du double les rendent
+ * idempotentes. Voir server/utils/gifts.ts.
+ */
+export function unlockWrites(
+  db: Database,
+  userId: number,
+  ids: AchievementId[],
+  now: Date,
+  { announced }: { announced: boolean },
+) {
+  return [
     db
       .insert(achievements)
-      .values(missing.map(achievement => ({ userId: user.id, achievement, unlockedAt: now, announcedAt: announced ? now : null })))
+      .values(ids.map(achievement => ({ userId, achievement, unlockedAt: now, announcedAt: announced ? now : null })))
       .onConflictDoNothing()
       .returning({ achievement: achievements.achievement }),
     db
       .update(users)
-      .set({ achievementsHeld: heldPlus(missing) })
-      .where(eq(users.id, user.id)),
-  ])
-
-  return granted.map(row => row.achievement)
+      .set({ achievementsHeld: heldPlus(ids) })
+      .where(eq(users.id, userId)),
+  ] as const
 }
 
 /** Ce que la page Succès montre : ce qui est acquis, et quand. */

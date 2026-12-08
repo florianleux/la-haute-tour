@@ -8,7 +8,7 @@ const { NOTICES_KEY, useNotices } = await import('../../composables/useNotices')
 const { useAchievementToasts } = await import('../../composables/useAchievementToasts')
 
 const SPELL: SpellNotice = { id: 7, spell: 'VITALITY', face: 'boon', casterName: 'Saroumane', castAt: '2026-11-02T18:00:00.000Z' }
-const NONE: Notices = { disputes: [], spells: [], achievements: [] }
+const NONE: Notices = { disputes: [], spells: [], achievements: [], gifts: [] }
 
 describe('les nouvelles au camp', () => {
   beforeEach(() => {
@@ -29,7 +29,7 @@ describe('les nouvelles au camp', () => {
     const { spells, read } = await useNotices()
     answerWith(NONE)
 
-    await read({ disputes: [], spells: [SPELL.id] })
+    await read({ disputes: [], spells: [SPELL.id], gifts: [] })
 
     expect(calls()).toEqual(['fetch POST /api/game/notices/read'])
     expect(spells.value).toEqual([])

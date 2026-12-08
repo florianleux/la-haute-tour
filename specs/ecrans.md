@@ -169,14 +169,15 @@ La **question d'essai** (voir [`spec.md`](./spec.md#glossaire)) a l'écran d'une
 
 ## Nouvelles
 
-Une partie de ce qui touche le joueur se décide sans lui : une contestation tranchée par l'admin, un sort qu'un autre joueur lui lance. Les **nouvelles** le lui disent à son retour, sur le **parchemin du poster du camp**, sous les sorts lancés sur lui, avec le titre « Pendant ton absence ». Toutes les phases du camp les montrent : l'attente, le rattrapage avant « Commencer », l'ascension au repos, le camp redescendu de la porte. Jamais ailleurs : rien ne s'annonce pendant une question, ni sur un verdict. Un joueur en pleine ascension les lit à son prochain passage au camp.
+Une partie de ce qui touche le joueur se décide sans lui : une contestation tranchée par l'admin, un sort qu'un autre joueur lui lance, un cadeau de l'administration. Les **nouvelles** le lui disent à son retour, sur le **parchemin du poster du camp**, sous les sorts lancés sur lui, avec le titre « Pendant ton absence ». Toutes les phases du camp les montrent : l'attente, le rattrapage avant « Commencer », l'ascension au repos, le camp redescendu de la porte. Jamais ailleurs : rien ne s'annonce pendant une question, ni sur un verdict. Un joueur en pleine ascension les lit à son prochain passage au camp.
 
 - **Contestation tranchée** : « Ta contestation sur « *énoncé* » a été **acceptée** » (ou **refusée**). Le joueur sait pourquoi ses vies ont bougé sans ouvrir le Volumen.
+- **Cadeau** de l'administration : « Joyeux Noël ! Deux exemplaires de chaque sort t'attendent dans ton Grimoire. » Le cadeau de Noël 2026 (deux exemplaires de chacun des cinq sorts, et le succès « Joyeux Noël ») se donne au premier passage au camp, du 8 au 31 décembre 2026 inclus, heure de Paris, une fois par joueur, aux joueurs inscrits avant le 8 décembre : un nouveau venu fait son apprentissage des sorts, Vitalité d'abord (voir [`bonus.md`](./bonus.md)). Remis à zéro pendant l'offre, un joueur le reçoit de nouveau.
 - **Sort reçu** d'un autre joueur, allié ou ennemi : « *Nom* t'a lancé *Sort* en magie blanche » (ou noire). Le sort s'écrit en toutes lettres et ouvre son infobulle, qui dit ce qu'il fait. Un sort lancé sur soi n'en est pas une : le joueur était là.
 
 Chaque ligne porte un **« OK »** qui la retire, et sous le titre, dès qu'il y en a deux, un **« Tout marquer lu »** qui lit celles affichées : une nouvelle tombée entre l'affichage et le clic reste. Une nouvelle reste tant que le joueur ne l'a pas lue ainsi : recharger la page ne la perd pas. Le titre reste en place, seule la liste défile quand elle déborde.
 
-Les **succès débloqués sans lui** (contestation tranchée, « Maudit ») ne sont pas des lignes : ils s'annoncent en **toast** à l'arrivée au camp, comme n'importe quel succès, puis ne reviennent plus. Voir [`succes.md`](./succes.md#affichage).
+Les **succès débloqués sans lui** (contestation tranchée, « Maudit », « Joyeux Noël ») ne sont pas des lignes : ils s'annoncent en **toast** à l'arrivée au camp, comme n'importe quel succès, puis ne reviennent plus. Voir [`succes.md`](./succes.md#affichage).
 
 Rien ne part hors du jeu : ni message Discord, ni email.
 
