@@ -1,6 +1,6 @@
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { activeEffects, pocketSpells, missedPool, users } from '../../server/db/schema'
+import { activeEffects, pocketSpells, missedPool, seenQuestions, users } from '../../server/db/schema'
 import {
   castSpell,
   effectsQuery,
@@ -189,6 +189,36 @@ describe('lancer sur un allié', () => {
     expect(await db.select().from(missedPool).where(eq(missedPool.userId, caster.id))).toHaveLength(1)
   })
 
+  // Le lanceur ne voit pas le pool de l'allié : la Purge prend la pire question,
+  // une Sangsue d'abord. Voir docs/adr/0014-la-purge-blanche-se-vise.md.
+  it('retire la Sangsue de l allié plutôt qu une autre', async () => {
+    const samsagace = await ally('samsagace')
+    const easy = await missQuestion(samsagace.id, 1)
+    const leech = await missQuestion(samsagace.id, rules.leechThreshold)
+    const fresh = await missQuestion(samsagace.id)
+
+    await cast('PURGE')
+
+    const left = (await db.select().from(missedPool).where(eq(missedPool.userId, samsagace.id)))
+      .map(row => row.questionId)
+    expect(left.sort()).toEqual([easy, fresh].sort())
+    expect(left).not.toContain(leech)
+  })
+
+  it('sans Sangsue, retire la question aux plus d échecs de rattrapage', async () => {
+    const samsagace = await ally('samsagace')
+    const once = await missQuestion(samsagace.id, 1)
+    const twice = await missQuestion(samsagace.id, 2)
+    const never = await missQuestion(samsagace.id)
+
+    await cast('PURGE')
+
+    const left = (await db.select().from(missedPool).where(eq(missedPool.userId, samsagace.id)))
+      .map(row => row.questionId)
+    expect(left.sort()).toEqual([once, never].sort())
+    expect(left).not.toContain(twice)
+  })
+
   // Un sort lié à l'attente n'a rien à mordre chez qui n'en vit pas : il part,
   // et le journal le dit. Voir specs/bonus.md#ancrage-et-durée-de-vie.
   it('ne fait rien d un sort lié à l attente sur un allié qui n attend pas', async () => {
@@ -201,9 +231,12 @@ describe('lancer sur un allié', () => {
   })
 
   /** Une question ratée, dans le Pool Échecs de ce joueur-là. */
-  async function missQuestion(userId: number): Promise<void> {
+  async function missQuestion(userId: number, recoveryFailures = 0): Promise<string> {
     const questionId = await createQuestion(db, { statement: `Ratée de ${userId} ?`, accepted: ['non'] })
     await markSeen(db, userId, questionId, { floor: 1, correct: false })
+    await db.update(seenQuestions).set({ recoveryFailures })
+      .where(and(eq(seenQuestions.userId, userId), eq(seenQuestions.questionId, questionId)))
     await db.insert(missedPool).values({ userId, questionId, floor: 1, lastFailedAt: NOW })
+    return questionId
   }
 })

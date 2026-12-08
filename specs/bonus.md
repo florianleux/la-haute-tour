@@ -96,7 +96,7 @@ toucherait ni pourquoi les autres sont écartés.
 
 Si le pool se vide **entre** la lecture et le lancer — le dernier ennemi
 exposé vient d'être saturé par un autre —, le sort part quand même et ne fait
-rien. Gaspillé, même logique que Purge sur un Pool Échecs vide. Le lancer est
+rien. Gaspillé, même logique que Purge sur le Pool Échecs vide d'un allié. Le lancer est
 bel et bien dépensé : l'exemplaire quitte les sorts en poche, et le journal porte la
 ligne — sans nom en face.
 
@@ -201,7 +201,7 @@ C'est ce qui donne son sens au fait de lancer depuis l'écran d'attente : la cib
 | **Vitalité** | +1 vie à la tentative | −1 vie à la tentative |
 | **Chronomancie** | timer ×2 sur toute la tentative | timer ÷2 sur toute la tentative |
 | **Indulgence** | deux fois plus de questions tirées au prochain rattrapage | le prochain rattrapage exige un perfect |
-| **Purge** | une question au hasard sort du Pool Échecs de la cible | remet à zéro le compteur de réussites d'une question au hasard de son Pool Échecs |
+| **Purge** | une question sort du Pool Échecs de la cible : sur soi, celle que le lanceur choisit ; sur un allié, sa pire — une Sangsue d'abord, à défaut celle aux plus d'échecs de rattrapage, au hasard entre ex æquo | remet à zéro le compteur de réussites d'une question au hasard de son Pool Échecs |
 | **Répit** | attente en cours ÷2 | attente en cours ×2 |
 
 Chronomancie porte sur **toute la tentative**, pas sur une seule question.
@@ -214,6 +214,14 @@ Purge blanche peut faire descendre le Pool Échecs sous le seuil de déclencheme
 rattrapage, et donc **annuler le rattrapage**. C'est assumé : vider son pool est un
 objectif de jeu légitime, et le plafond de deux effets positifs portés empêche de
 le vider d'un coup sur soi.
+
+Purge blanche **se vise sur soi** : le lanceur voit son propre Pool Échecs, le
+Grimoire le lui montre au clic sur « Sur moi », et il choisit la question qui
+part. Pool vide, rien ne se choisit et le sort reste en poche — sur soi, la cible
+est connue d'avance, comme au plafond d'effets positifs. Sur un allié, le lanceur
+ne voit ni qui il touche avant le lancer, ni le pool de personne : le serveur
+prend la pire question de l'allié. Pool vide, le sort est gaspillé. Voir
+[ADR 0014](../docs/adr/0014-la-purge-blanche-se-vise.md).
 
 **Les libellés sont provisoires.** Les identifiants de code, eux, sont figés
 (`VITALITY`, `CHRONOMANCY`, `INDULGENCE`, `PURGE`, `RESPITE`) et le libellé affiché
@@ -231,7 +239,7 @@ globale.
 | **Vitalité** | additif | −2 vies → tentative démarrée à 1 vie |
 | **Chronomancie** | multiplicatif | ÷4 → 15 s. N'atteint jamais zéro, aucun plancher nécessaire |
 | **Indulgence** | multiplicatif (blanc) / booléen (noir) | ×4 questions, borné par la taille du pool ; deux « perfect exigé » valent un |
-| **Purge** | ponctuel | deux lancers = deux questions, aucune interaction |
+| **Purge** | ponctuel | deux lancers = deux questions, aucune interaction ; sur un allié, la pire puis la suivante |
 | **Répit** | multiplicatif | ÷4 ou ×4. N'atteint jamais zéro |
 
 Les faces blanche et noire d'un même sort **ne s'annulent pas, elles se composent**.

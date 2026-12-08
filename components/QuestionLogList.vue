@@ -27,42 +27,19 @@ v-if="hasQuill" class="mt-4 grid grid-cols-[1fr_1fr_auto] items-end gap-3 overfl
         Impossible de lire le Volumen. Recharge la page.
       </p>
 
-      <!-- La première page en route : la silhouette des lignes à venir. Une page
-           tournée, elle, garde la précédente à l'écran, pâlie le temps de la
-           lecture. -->
-      <ul v-else-if="!loaded" class="mt-4 flex flex-col gap-2 pr-2" aria-busy="true">
-        <li v-for="width in SKELETON_WIDTHS" :key="width" class="rounded-lg border border-amber-900/25 px-4 py-3">
-          <BaseSkeleton parchment :width="width" />
-        </li>
-      </ul>
-
-      <template v-else>
-        <ul
-          class="mt-4 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pr-2 transition-opacity"
-          :class="loading ? 'opacity-50' : ''"
-          :aria-busy="loading"
-        >
-          <QuestionLogEntry
-            v-for="entry in entries"
-            :key="entry.questionId"
-            :entry="entry"
-            :selected="entry.questionId === selectedId"
-            @select="selectedId = entry.questionId"
-          />
-          <li v-if="emptyMessage" class="text-sm italic text-amber-900/60">
-            {{ emptyMessage }}
-          </li>
-        </ul>
-
-        <BasePagination
-          :model-value="page"
-          :page-count="pageCount"
-          :disabled="loading"
-          parchment
-          class="mt-4"
-          @update:model-value="load"
-        />
-      </template>
+      <QuestionLogPageList
+        v-else
+        class="mt-4"
+        :entries="entries"
+        :page="page"
+        :page-count="pageCount"
+        :loading="loading"
+        :loaded="loaded"
+        :selected-id="selectedId"
+        :empty-message="emptyMessage"
+        @select="selectedId = $event.questionId"
+        @page="load"
+      />
     </section>
 
     <section
@@ -119,9 +96,6 @@ const EMPTY: Record<QuestionLogTab, string> = {
   correct: 'Aucune question connue pour l\'instant.',
   all: 'Aucune question vue pour l\'instant.',
 }
-
-// Des longueurs différentes, comme de vrais énoncés.
-const SKELETON_WIDTHS = ['w-3/4', 'w-1/2', 'w-2/3', 'w-5/6', 'w-3/5']
 
 const { entries, page, pageCount, poolSuccessesToLeave, loading, loaded, failed, search, category, load } = useQuestionLog(props.tab)
 

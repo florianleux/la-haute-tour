@@ -1,5 +1,6 @@
 import { formatDuration, formatTime } from './date'
 import { isCooldown } from './phase'
+import { aimsQuestion } from '~~/shared/utils/spells'
 import type { SpellFace, SpellId } from '~~/shared/utils/spells'
 import type { EffectStake, EffectView } from '~~/server/utils/effects'
 import type { StakeRule } from '~~/server/utils/spellbook'
@@ -26,9 +27,14 @@ export function spellLabel(spell: SpellId): string {
 /**
  * Ce qu'un lancer a touché, dit au lanceur au retour : la cible n'était pas
  * annoncée avant. La catégorie visée voyage avec, pour qu'il ne lise pas son
- * propre nom quand il s'est visé lui-même. Voir specs/bonus.md#tirage-de-la-cible.
+ * propre nom quand il s'est visé lui-même. Un lancer qui visait une question
+ * (`aimedQuestion`) la nomme, par son énoncé. Voir specs/bonus.md#tirage-de-la-cible.
  */
-export function castOutcome(spell: SpellId, kind: TargetKind, targetName: string | null): string {
+export function castOutcome(spell: SpellId, kind: TargetKind, targetName: string | null, aimedStatement?: string): string {
+  if (aimsQuestion(spell, kind) && aimedStatement) {
+    return `${spellLabel(spell)} a retiré « ${aimedStatement} » de ton Pool Échecs.`
+  }
+
   if (kind === 'self') {
     return `${spellLabel(spell)} est posé sur toi.`
   }
@@ -136,7 +142,7 @@ const SPELL_EFFECTS: Record<SpellId, SpellEffectLabels> = {
     curse: 'Le prochain rattrapage exige un sans-faute.',
   },
   PURGE: {
-    boon: 'Sort une question au hasard du Pool Échecs, sans la rejouer.',
+    boon: 'Sort une question du Pool Échecs sans la rejouer : au choix sur soi, la pire sur un allié.',
     curse: 'Remet à zéro les réussites d\'une question du Pool Échecs.',
   },
 }

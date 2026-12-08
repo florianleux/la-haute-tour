@@ -407,6 +407,25 @@ describe('sorts en poche', () => {
       expect(response.status).toBe(400)
     })
 
+    // La Purge sur soi vise toujours une question, et elle seule : ailleurs, le
+    // lanceur ne voit pas le pool qu'il toucherait.
+    // Voir docs/adr/0014-la-purge-blanche-se-vise.md.
+    it.each([
+      { spell: 'VITALITY', target: 'self', aimedQuestionId: 'q1' },
+      { spell: 'PURGE', target: 'ally', aimedQuestionId: 'q1' },
+      { spell: 'PURGE', target: 'foe', aimedQuestionId: 'q1' },
+      { spell: 'PURGE', target: 'self' },
+    ])('rejette une question visée hors Purge sur soi, et une Purge sur soi sans ($spell, $target)', async (body) => {
+      const userId = await createPlayer(db, { ...IN_COOLDOWN, team: 'TLM' })
+      const cookie = await sessionCookieFor(userId)
+      await loot(userId, body.spell as SpellId)
+
+      const response = await cast(jsonRequest('http://test/cast', 'POST', body, cookie))
+
+      expect(response.status).toBe(400)
+      expect(await db.select().from(pocketSpells).where(eq(pocketSpells.userId, userId))).toHaveLength(1)
+    })
+
     // La face suit la catégorie : noire sur un ennemi, sans que le client ait
     // rien à en dire. Voir specs/bonus.md#catégories-de-cible.
     it('applique la face noire sur un ennemi', async () => {

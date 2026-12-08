@@ -32,10 +32,16 @@ export interface PocketSpellsRead {
   /** Vrai quand le dernier lancer n'est pas parti. */
   castFailed: Ref<boolean>
   /**
-   * Lance un sort sur une catégorie de cible et réaffiche les sorts en poche que le
-   * serveur renvoie — le journal y dit qui a été touché.
+   * Vrai quand le dernier lancer n'est pas parti parce que sa question visée
+   * avait quitté le Pool Échecs (409) : en viser une autre, pas réessayer.
    */
-  cast: (spell: SpellId, target: TargetKind) => Promise<void>
+  aimedQuestionGone: Ref<boolean>
+  /**
+   * Lance un sort sur une catégorie de cible et réaffiche les sorts en poche que le
+   * serveur renvoie — le journal y dit qui a été touché. Une Purge sur soi porte
+   * sa question visée (`aimedQuestion`).
+   */
+  cast: (spell: SpellId, target: TargetKind, aimedQuestionId?: string) => Promise<void>
 }
 
 /** Les sorts en poche du joueur, tels que le serveur les sert. Refusé hors du camp. */
@@ -57,20 +63,25 @@ export async function usePocketSpells(): Promise<PocketSpellsRead> {
   // Quel sort est en vol, plutôt qu'un simple « une écriture est en cours » : la
   // page fait tourner le bouton de ce sort-là, pas la liste entière.
   const casting = ref<SpellId | null>(null)
+  const aimedQuestionGone = ref(false)
 
   /**
    * Le lancer rend les sorts en poche tels qu'ils sont ensuite : on réaffiche ce que le
    * serveur renvoie plutôt que de retirer l'exemplaire de son côté. C'est aussi
    * par là que la cible tirée se révèle — le journal revient avec son nom.
    */
-  async function cast(spell: SpellId, target: TargetKind): Promise<void> {
+  async function cast(spell: SpellId, target: TargetKind, aimedQuestionId?: string): Promise<void> {
     casting.value = spell
+    aimedQuestionGone.value = false
 
     await send(async () => {
       const result = await $fetch<CastResultView>('/api/game/cast', {
         method: 'POST',
-        body: { spell, target },
+        body: { spell, target, aimedQuestionId },
         ...useApiFetchOptions(),
+      }).catch((error: { statusCode?: number }) => {
+        aimedQuestionGone.value = aimedQuestionId !== undefined && error.statusCode === 409
+        throw error
       })
 
       announce(result.unlocked)
@@ -92,6 +103,7 @@ export async function usePocketSpells(): Promise<PocketSpellsRead> {
     failed: computed<boolean>(() => Boolean(error.value)),
     casting,
     castFailed,
+    aimedQuestionGone,
     cast,
   }
 }

@@ -33,10 +33,16 @@ describe('Purge, sur le Pool Échecs', () => {
 
   const reload = (): Promise<User> => loadPlayer(db, player.id)
 
-  /** Un exemplaire en poche, puis lancé sur soi pendant l'attente. */
-  async function castPurge(caster: number = player.id): Promise<void> {
-    await db.insert(pocketSpells).values({ userId: caster, spell: 'PURGE', obtainedAt: NOW })
-    await castSpell(db, await loadPlayer(db, caster), 'PURGE', 'self', NOW)
+  /**
+   * Un exemplaire en poche, puis lancé sur soi pendant l'attente, sur la
+   * question visée — à défaut, la première du pool, comme un joueur qui en
+   * choisit une. Pool vide, rien à viser.
+   */
+  async function castPurge(aimedQuestionId?: string): Promise<void> {
+    await db.insert(pocketSpells).values({ userId: player.id, spell: 'PURGE', obtainedAt: NOW })
+    await castSpell(db, await reload(), 'PURGE', 'self', NOW, {
+      aimedQuestionId: aimedQuestionId ?? (await pool())[0],
+    })
   }
 
   /** Remplit le Pool Échecs du joueur. */
@@ -90,14 +96,13 @@ describe('Purge, sur le Pool Échecs', () => {
     expect((await reload()).floorSeen).toBe(4)
   })
 
-  // Pool vide : le sort part, ne fait rien, et ne lève rien. On ne vérifie pas
-  // avant de lancer. Voir specs/bonus.md#catalogue.
-  it('est gaspillé sur un Pool Échecs vide, sans erreur', async () => {
-    await castPurge()
+  // Pool vide : rien à viser, donc rien ne part, et l'exemplaire reste en poche.
+  // Voir docs/adr/0014-la-purge-blanche-se-vise.md.
+  it('refuse une Purge sur soi sans question visée, et garde l exemplaire', async () => {
+    await expect(castPurge()).rejects.toMatchObject({ statusCode: 400 })
 
-    expect(await pool()).toHaveLength(0)
-    expect(await db.select().from(activeEffects)).toHaveLength(1)
-    expect(await db.select().from(pocketSpells).where(eq(pocketSpells.userId, player.id))).toHaveLength(0)
+    expect(await db.select().from(activeEffects)).toHaveLength(0)
+    expect(await db.select().from(pocketSpells).where(eq(pocketSpells.userId, player.id))).toHaveLength(1)
   })
 
   // Ponctuel et sans interaction : deux lancers sortent deux questions.
@@ -190,5 +195,26 @@ describe('Purge, sur le Pool Échecs', () => {
 
     const state = await readGameState(db, await reload(), NOW)
     expect(state.effects).toMatchObject([{ spell: 'PURGE', face: 'boon', state: 'pending' }])
+  })
+
+  // Sur soi, le lanceur voit son pool : il choisit la question qui part.
+  // Voir docs/adr/0014-la-purge-blanche-se-vise.md.
+  it('retire la question visée, et elle seule', async () => {
+    const ids = await fillPool(4)
+
+    await castPurge(ids[2])
+
+    expect((await pool()).sort()).toEqual([ids[0], ids[1], ids[3]].sort())
+  })
+
+  it('refuse une question visée absente du pool, et garde l exemplaire', async () => {
+    await fillPool(2)
+    const elsewhere = await createQuestion(db, { statement: 'Jamais ratée ?', accepted: ['x'] })
+
+    await expect(castPurge(elsewhere)).rejects.toMatchObject({ statusCode: 409 })
+
+    expect(await pool()).toHaveLength(2)
+    expect(await db.select().from(pocketSpells).where(eq(pocketSpells.userId, player.id))).toHaveLength(1)
+    expect(await db.select().from(activeEffects)).toHaveLength(0)
   })
 })

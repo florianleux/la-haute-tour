@@ -4,14 +4,14 @@ import { unlock } from './achievements'
 import { isBorneBy } from './mechanics'
 import { displayNameColumn } from './names'
 import { rulesForFloor } from './rules'
-import { rulesWithEffects, SPELLS } from './spellbook'
+import { isInMissedPool, rulesWithEffects, SPELLS } from './spellbook'
 import type { SpellLifetime, StakeRule } from './spellbook'
 import { canTargetSelf, drawTarget } from './targets'
 import { activeEffects, pocketSpells, users } from '../db/schema'
 import type { FloorRules } from './rules'
 import type { Database } from '../db/client'
 import type { User } from '../db/schema'
-import { faceFor, isCooldownBound } from '../../shared/utils/spells'
+import { aimsQuestion, faceFor, isCooldownBound } from '../../shared/utils/spells'
 import type { SpellFace, SpellId } from '../../shared/utils/spells'
 import type { TargetKind } from '../../shared/utils/teams'
 import type { AchievementId } from '../../shared/utils/achievements'
@@ -77,6 +77,13 @@ export interface ReceivedView {
   castAt: string
 }
 
+/** Ce que seuls certains lancers portent : la question visée, et un tirage fixé par les tests. */
+export interface CastOptions {
+  /** La question qu'une Purge sur soi retire (`aimedQuestion`). Seule celle-ci en vise une. */
+  aimedQuestionId?: string
+  random?: () => number
+}
+
 /**
  * Lancer un sort. L'exemplaire quitte la poche et le sort est consommé,
  * qu'il produise un effet ou non.
@@ -110,7 +117,7 @@ export async function castSpell(
   spell: SpellId,
   kind: TargetKind,
   now: Date,
-  random: () => number = Math.random,
+  { aimedQuestionId, random = Math.random }: CastOptions = {},
 ): Promise<AchievementId[]> {
   // Le lancer n'a lieu que pendant une attente, que le journal retient par son
   // **début** — l'échéance ne le peut pas, Répit la déplace. L'appelant l'a
@@ -137,6 +144,20 @@ export async function castSpell(
   // Voir specs/bonus.md#limite-deffets-positifs.
   if (kind === 'self' && !(await canTargetSelf(db, caster))) {
     return []
+  }
+
+  // La Purge sur soi vise toujours une question, qui doit encore être au pool :
+  // sans elle — pool vide —, il n'y a rien à lancer ; partie entre l'ouverture
+  // du choix et le lancer (une Purge d'allié, une contestation acceptée),
+  // l'exemplaire reste en poche plutôt que de mordre à vide, et l'écran le dit.
+  // Voir docs/adr/0014-la-purge-blanche-se-vise.md.
+  if (aimsQuestion(spell, kind)) {
+    if (aimedQuestionId === undefined) {
+      throw createError({ statusCode: 400, statusMessage: 'Question visée manquante' })
+    }
+    if (!(await isInMissedPool(db, caster, aimedQuestionId))) {
+      throw createError({ statusCode: 409, statusMessage: 'Question absente du Pool Échecs' })
+    }
   }
 
   const [copy] = await db
@@ -206,7 +227,7 @@ export async function castSpell(
   // Pool Échecs, Répit recalcule l'échéance. Voir server/utils/spellbook.ts.
   const entry = SPELLS[spell]
   if (entry?.actInstantly) {
-    await entry.actInstantly(db, target, face)
+    await entry.actInstantly(db, target, face, aimedQuestionId)
   }
 
   return unlocked

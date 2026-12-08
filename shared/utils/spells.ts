@@ -65,6 +65,16 @@ export function faceFor(kind: TargetKind): SpellFace {
 }
 
 /**
+ * Le lancer vise une question (`aimedQuestion`) : la Purge sur soi, et elle
+ * seule — le lanceur y voit son propre Pool Échecs. Sur un allié, il ne voit ni
+ * qui ni quel pool. Dit ici pour que la route, le Grimoire et le résultat du
+ * lancer ne se désaccordent pas. Voir docs/adr/0014-la-purge-blanche-se-vise.md.
+ */
+export function aimsQuestion(spell: SpellId, kind: TargetKind): boolean {
+  return spell === 'PURGE' && kind === 'self'
+}
+
+/**
  * Un effet réduit à ce dont les règles ont besoin pour se moduler : quel sort,
  * quelle face. Ni qui l'a lancé, ni quand — un effet posé module de la même
  * façon, quelle qu'en soit l'histoire.

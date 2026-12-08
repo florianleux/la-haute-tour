@@ -20,6 +20,11 @@ describe('ce que le lancer a touché', () => {
     expect(castOutcome('VITALITY', 'self', 'bilbo')).toBe('Vitalité est posé sur toi.')
   })
 
+  it('nomme la question qu une Purge sur soi a retirée', () => {
+    expect(castOutcome('PURGE', 'self', 'bilbo', 'Capitale du Pérou ?'))
+      .toBe('Purge a retiré « Capitale du Pérou ? » de ton Pool Échecs.')
+  })
+
   it('nomme la cible tirée', () => {
     expect(castOutcome('PURGE', 'foe', 'samsagace')).toBe('Purge est parti sur samsagace.')
   })

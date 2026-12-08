@@ -62,6 +62,11 @@
             Choisis un sort sur la page de gauche.
           </p>
 
+          <!-- Purge sur soi : le joueur vise d'abord la question qui part, à la
+               place du détail du sort et de son historique.
+               Voir docs/adr/0014-la-purge-blanche-se-vise.md. -->
+          <PurgePicker v-else-if="aiming" @aim="castAimedPurge" @cancel="aiming = false" />
+
           <template v-else>
             <!-- Changer de sort remonte le détail, le reste de la page et
                  l'historique (`:key`) : ils réapparaissent à l'encre, en
@@ -80,7 +85,7 @@
                   :disabled="!count || casting !== null || castScene !== null || !targetable[kind] || lessonHolds(kind)"
                   :loading="casting === selected && castingOn === kind"
                   :class="castSelfAsked(kind) && 'motion-safe:animate-nudge'"
-                  @click="castOn(selected, kind)"
+                  @click="pressTarget(selected, kind)"
                 >
                   {{ targetKindLabel(kind) }}
                 </BaseButton>
@@ -107,7 +112,7 @@
 
           <!-- Calé en bas, à hauteur de cinq lancers : son titre ne bouge pas
                avec le nombre de lignes. -->
-          <div class="mt-auto min-h-[8.5rem] pt-4">
+          <div v-if="!aiming" class="mt-auto min-h-[8.5rem] pt-4">
             <BaseNotice v-if="failed">
               Impossible de lire tes sorts. Recharge la page.
             </BaseNotice>
@@ -152,9 +157,10 @@
 // catégorie, jamais une personne : soi, ou un allié ou un ennemi que le serveur
 // tire et ne nomme qu'après. Voir specs/ecrans.md#sorts.
 import { GAME_STATE_KEY } from '~/composables/useGameState'
-import { faceFor, FIRST_SPELL } from '~~/shared/utils/spells'
+import { aimsQuestion, faceFor, FIRST_SPELL } from '~~/shared/utils/spells'
 import type { SpellId } from '~~/shared/utils/spells'
 import type { TargetKind } from '~~/shared/utils/teams'
+import type { QuestionLogEntryView } from '~~/server/utils/game'
 import type { LessonLine } from '~~/utils/lessons'
 import type { Tone } from '~~/utils/tone'
 
@@ -206,6 +212,7 @@ const {
   canTargetFoe,
   casting,
   castFailed,
+  aimedQuestionGone,
   cast,
 } = await usePocketSpells()
 
@@ -252,8 +259,12 @@ const castingOn = ref<TargetKind | null>(null)
 /** Ce que le dernier lancer a donné, pour le sort choisi seulement. */
 const outcome = ref<{ text: string, tone: Tone } | null>(null)
 
+/** Une Purge sur soi attend que le joueur vise la question qui part. */
+const aiming = ref(false)
+
 watch(selected, (spell) => {
   outcome.value = null
+  aiming.value = false
   if (pickAsked.value && spell === FIRST_SPELL) {
     emit('chosen')
   }
@@ -295,12 +306,27 @@ const { cast: castScene, play: playCast, dismiss: dismissCast } = useSpellCast()
 // plus ce lancer, ni donc son OK. Il se referme de lui-même.
 watch(selected, dismissCast)
 
-async function castOn(spell: SpellId, kind: TargetKind): Promise<void> {
+/** Le bouton d'une catégorie : un lancer qui vise une question passe d'abord par son choix, les autres partent tout de suite. */
+function pressTarget(spell: SpellId, kind: TargetKind): void {
+  if (aimsQuestion(spell, kind)) {
+    outcome.value = null
+    aiming.value = true
+    return
+  }
+  void castOn(spell, kind)
+}
+
+function castAimedPurge(aimed: QuestionLogEntryView): void {
+  aiming.value = false
+  void castOn('PURGE', 'self', aimed)
+}
+
+async function castOn(spell: SpellId, kind: TargetKind, aimed?: QuestionLogEntryView): Promise<void> {
   castingOn.value = kind
   outcome.value = null
 
   await playCast(spell, faceFor(kind), async () => {
-    await cast(spell, kind)
+    await cast(spell, kind, aimed?.questionId)
     return castFailed.value ? null : castHeadline(kind, log.value[0]?.targetName ?? null)
   })
 
@@ -310,8 +336,8 @@ async function castOn(spell: SpellId, kind: TargetKind): Promise<void> {
   if (selected.value === spell) {
     const targetName = log.value[0]?.targetName ?? null
     outcome.value = castFailed.value
-      ? { text: 'Le sort n\'est pas parti. Réessaie.', tone: 'danger' }
-      : { text: castOutcome(spell, kind, targetName), tone: kind === 'self' || targetName ? 'success' : 'warning' }
+      ? { text: castFailure(), tone: 'danger' }
+      : { text: castOutcome(spell, kind, targetName, aimed?.statement), tone: kind === 'self' || targetName ? 'success' : 'warning' }
   }
   castingOn.value = null
 
@@ -322,6 +348,13 @@ async function castOn(spell: SpellId, kind: TargetKind): Promise<void> {
 
   // Le minuteur du camp, dessous, qu'un Répit fait reculer.
   await refreshNuxtData(GAME_STATE_KEY)
+}
+
+/** Pourquoi le lancer n'est pas parti : une question visée sortie du pool entre-temps se dit, le reste se réessaie. */
+function castFailure(): string {
+  return aimedQuestionGone.value
+    ? 'Cette question a déjà quitté ton Pool Échecs. Le sort est resté en poche : vises-en une autre.'
+    : 'Le sort n\'est pas parti. Réessaie.'
 }
 
 /**
