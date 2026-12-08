@@ -15,6 +15,7 @@ import {
   rollChest,
   keyDue,
   phaseOf,
+  recoveryThreshold,
   sealedRecovery,
 } from '../../server/utils/mechanics'
 import { SPELL_IDS } from '../../shared/utils/spells'
@@ -308,10 +309,10 @@ describe('compteur du Pool Échecs', () => {
 
 describe('tirage d un rattrapage', () => {
   it('exige la taille minimale du pool, même quand le tirage en demande plus', () => {
-    const lastFloor = rulesForFloor(6)
+    const largeDraw = { ...rules, recoveryQuestions: 9 }
 
-    expect(canDrawRecovery(3, lastFloor)).toBe(true)
-    expect(canDrawRecovery(2, lastFloor)).toBe(false)
+    expect(canDrawRecovery(3, largeDraw)).toBe(true)
+    expect(canDrawRecovery(2, largeDraw)).toBe(false)
   })
 })
 
@@ -330,6 +331,12 @@ describe('verdict d un rattrapage', () => {
       livesAfter: 0,
       cooldownUntil: new Date(NOW.getTime() + rules.cooldownAfterFailedRecoveryMs),
     })
+  })
+})
+
+describe('quota d un rattrapage', () => {
+  it('s arrête à ce que le pool a pu donner', () => {
+    expect(recoveryThreshold(2, { ...rules, recoverySuccessesToResume: 6 })).toBe(2)
   })
 })
 

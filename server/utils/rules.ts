@@ -145,13 +145,7 @@ const DEFAULT_RULES: FloorRules = {
  * Per-floor overrides. Making a floor diverge means adding an entry here and
  * changing nothing else.
  */
-const FLOOR_OVERRIDES: Partial<Record<number, Partial<FloorRules>>> = {
-  2: { recoveryQuestions: 4, recoverySuccessesToResume: 2 },
-  3: { recoveryQuestions: 6, recoverySuccessesToResume: 3 },
-  4: { recoveryQuestions: 7, recoverySuccessesToResume: 4 },
-  5: { recoveryQuestions: 8, recoverySuccessesToResume: 5 },
-  6: { recoveryQuestions: 9, recoverySuccessesToResume: 6 },
-}
+const FLOOR_OVERRIDES: Partial<Record<number, Partial<FloorRules>>> = {}
 
 export function rulesForFloor(floor: number): FloorRules {
   return { ...DEFAULT_RULES, ...FLOOR_OVERRIDES[floor] }
