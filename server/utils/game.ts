@@ -661,7 +661,7 @@ function recoveryWrites(
 
   writes.push(db
     .update(missedPool)
-    .set({ poolSuccesses: move.poolSuccesses, lastFailedAt: move.lastFailedAt })
+    .set({ poolSuccesses: move.poolSuccesses, lastFailedAt: move.lastFailedAt, lastPlayedAt: now })
     .where(membership))
 
   return { writes, leavesPool: false }
@@ -900,6 +900,7 @@ async function resolve(
               floor: sql<number>`${user.currentFloor}`.as('floor'),
               poolSuccesses: sql<number>`0`.as('pool_successes'),
               lastFailedAt: sql<Date>`${Math.floor(now.getTime() / 1000)}`.as('last_failed_at'),
+              lastPlayedAt: sql<Date | null>`null`.as('last_played_at'),
             })
             .from(reservations)
             .where(stillOpen))
@@ -1849,6 +1850,10 @@ async function advanceRecovery(
     // existe déjà : deux « Commencer » partis ensemble tiraient chacun le leur,
     // et le rattrapage comptait autant de questions de plus — autant de chances
     // de reprendre. La seconde ne pose rien, et rend ce que la première a tiré.
+    //
+    // Les jouées il y a le plus longtemps d'abord — jamais jouées en tête, SQLite
+    // classe les null premiers —, au hasard entre ex æquo : une question ne
+    // revient qu'après les autres. Voir specs/mecanique.md#pool-échecs.
     const drawn = db
       .select({ userId: missedPool.userId, questionId: missedPool.questionId })
       .from(missedPool)
@@ -1856,7 +1861,7 @@ async function advanceRecovery(
         eq(missedPool.userId, user.id),
         notExists(db.select({ one: sql`1` }).from(recoveryQuestions).where(eq(recoveryQuestions.userId, user.id))),
       ))
-      .orderBy(sql`RANDOM()`)
+      .orderBy(asc(missedPool.lastPlayedAt), sql`RANDOM()`)
       .limit(rules.recoveryQuestions)
       .as('drawn')
 

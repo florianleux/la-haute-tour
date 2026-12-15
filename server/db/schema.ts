@@ -464,6 +464,8 @@ export const missedPool = sqliteTable('missed_pool', {
   /** Consecutive recovery successes; a wrong answer puts it back to zero. */
   poolSuccesses: integer('pool_successes').notNull().default(0),
   lastFailedAt: integer('last_failed_at', { mode: 'timestamp' }).notNull(),
+  /** Last time it was answered in a recovery; null until then. Orders the draw. */
+  lastPlayedAt: integer('last_played_at', { mode: 'timestamp' }),
 }, table => [
   primaryKey({ columns: [table.userId, table.questionId] }),
   index('missed_pool_user_failed_idx').on(table.userId, table.lastFailedAt),

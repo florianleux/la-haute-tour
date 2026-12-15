@@ -62,7 +62,7 @@ Le serveur détermine seul la phase du joueur. Le client ne choisit jamais son �
 1. Dernière vie perdue → **attente** (sauf sur la dernière question de l'étage, voir [`boss.md`](./boss.md#cas-à-0-vie)).
 2. À l'échéance de l'attente :
    - Pool Échecs **plus petit que sa taille minimale** → vies restaurées, reprise immédiate, nouvelle tentative.
-    - Pool Échecs **assez fourni** → **rattrapage** : des questions distinctes tirées au hasard du Pool Échecs. Un pool plus petit que le tirage donne ce qu'il contient, et le quota de bonnes réponses s'arrête à ce nombre.
+    - Pool Échecs **assez fourni** → **rattrapage** : des questions distinctes tirées du Pool Échecs, celles dont le **dernier passage** est le plus ancien d'abord (voir [Pool Échecs](#pool-échecs)). Un pool plus petit que le tirage donne ce qu'il contient, et le quota de bonnes réponses s'arrête à ce nombre.
       - Le rattrapage s'arrête dès que le verdict est **scellé** (voir ci-dessous). Succès → vies restaurées, reprise immédiate, nouvelle tentative. Échec → l'attente repart pour une durée réduite, puis le rattrapage se rejoue. Sans limite.
 
 Le Champignon appétissant, mangé pendant l'attente ou le rattrapage avant « Commencer », y met fin **sans rattrapage** : vies pleines, reprise de l'ascension. Voir [`champignon.md`](./champignon.md#le-manger).
@@ -83,6 +83,7 @@ Le Champignon appétissant, mangé pendant l'attente ou le rattrapage avant « C
   - bonne réponse → compteur incrémenté ;
   - mauvaise réponse → compteur **remis à zéro** ;
   - seuil atteint → la question **sort** du pool.
+- Elle porte aussi son **dernier passage** : la date de sa dernière réponse en rattrapage, juste ou fausse. Le tirage et l'ordre de jeu suivent cette date : les questions jamais jouées en rattrapage d'abord, puis celles jouées il y a le plus longtemps, au hasard entre ex æquo. Une question tirée mais non jouée (verdict scellé avant elle) garde sa place. Sans cela, le hasard resservait plusieurs fois la même première question.
 - Une contestation acceptée fait aussi sortir la question, immédiatement : l'admin vient d'établir que la réponse était bonne. Si elle tombe pendant l'attente, la vie rendue est mise de côté (Justice divine) et rejoint les vies pleines de la tentative suivante. Voir [`validation.md`](./validation.md).
 - Le sort **Purge** en fait sortir une, sans qu'elle ait jamais été rejouée : celle que le joueur choisit sur soi, la pire (une Sangsue d'abord) sur un allié. C'est le seul moyen de quitter le pool sans y répondre, et il peut faire passer le pool sous le seuil de déclenchement du rattrapage. Voir [`bonus.md`](./bonus.md#catalogue).
 - Conséquence assumée du retour à zéro : le pool dégonfle lentement, donc le rattrapage devient la norme passé les premières attentes. C'est pourquoi le Volumen, ouvert au camp, sert de fiche de révision (voir [`ecrans.md`](./ecrans.md#volumen)).

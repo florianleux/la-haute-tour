@@ -26,6 +26,7 @@ il se lit ici. Tout nouveau terme s'ajoute d'abord à ce tableau.
 | **Verdict** | `verdict` | Résultat d'une question résolue — juste ou faux, réponse affichée, vie perdue — conservé côté serveur jusqu'à ce que le joueur passe à la suite. |
 | **Pool Échecs** | `missedPool` | Questions ratées, en attente de rattrapage. Persistant, jamais remis à zéro : il suit le joueur d'étage en étage. |
 | **Réussites** | `poolSuccesses` | Nombre de bonnes réponses consécutives obtenues en rattrapage sur une question du Pool Échecs. Une mauvaise réponse le remet à zéro ; le seuil atteint fait sortir la question du pool. |
+| **Dernier passage** | `lastPlayedAt` | Date de la dernière réponse donnée en rattrapage à une question du Pool Échecs, juste ou fausse. Vide tant qu'elle n'y a pas été jouée. Le rattrapage tire d'abord les passages les plus anciens. |
 | **Rattrapage** | `recovery` | Retest de quelques questions du Pool Échecs, à l'issue de l'attente, pour retrouver ses vies. Le bouton qui l'ouvre porte « Commencer » — les boutons des écrans illustrés tiennent en un mot, et « Reprendre » est déjà pris par la sortie du rattrapage réussi. |
 | **Chiffres du rattrapage** | `nextRecovery` | Ce que le rattrapage à venir tirera et exigera : combien de questions, combien de bonnes réponses. Lus dans les règles jouées, Indulgence comprise, plafonnés au Pool Échecs. Rien sous la taille minimale du pool, qui ne donne pas de rattrapage. Servis tant que le joueur n'a plus de vies et que rien n'est tiré — l'attente, puis le rattrapage avant « Commencer ». Michel les annonce à la leçon du rattrapage. |
 | **Scellé** | `sealed` | Le verdict du rattrapage est scellé : le quota de bonnes réponses est atteint (succès) ou mathématiquement impossible à atteindre avec les questions restantes (échec). Le rattrapage s'arrête — les questions non jouées restent dans le Pool Échecs sans progression de leur compteur. |
@@ -211,7 +212,7 @@ Aucune valeur numérique du jeu (vies, timers, nombre de questions de rattrapage
 
 - Contenu de l'écran de palier (`floorEnd`) : texte et mise en scène du passage d'étage.
 - Règles propres à un étage : la surcharge par étage est prévue, aucune valeur divergente n'est décidée.
-- Pondération du tirage de rattrapage : aujourd'hui au hasard dans le Pool Échecs, sans favoriser les questions proches de la sortie.
+- Pondération du tirage de rattrapage : aujourd'hui par dernier passage, du plus ancien au plus récent, sans favoriser les questions proches de la sortie.
 
 ---
 *Document de travail — v3, après grilling sur les écrans et le modèle à phases.*

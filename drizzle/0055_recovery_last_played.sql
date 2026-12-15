@@ -1,0 +1,1 @@
+ALTER TABLE `missed_pool` ADD `last_played_at` integer;

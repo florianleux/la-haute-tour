@@ -266,6 +266,38 @@ describe('attente et rattrapage', () => {
       await submitAnswer(db, await reload(), correct ? `reponse ${index}` : 'nawak', at)
     }
 
+    it('tire d abord les jamais jouées, puis les jouées il y a le plus longtemps', async () => {
+      const pool = await db.select().from(missedPool)
+      const [recent, never, oldest, older, latest] = pool.map(entry => entry.questionId)
+      const playedAt = async (questionId: string, minutesAgo: number): Promise<void> => {
+        await db
+          .update(missedPool)
+          .set({ lastPlayedAt: new Date(NOW.getTime() - minutesAgo * 60_000) })
+          .where(eq(missedPool.questionId, questionId))
+      }
+      await playedAt(recent, 20)
+      await playedAt(oldest, 40)
+      await playedAt(older, 30)
+      await playedAt(latest, 10)
+
+      const state = await serveNextQuestion(db, player, afterCooldown)
+
+      const drawn = await db.select().from(recoveryQuestions).orderBy(recoveryQuestions.position)
+      expect(drawn.map(row => row.questionId)).toEqual([never, oldest, older])
+      expect(state.question?.id).toBe(never)
+    })
+
+    it.each([true, false])('date le passage de la question jouée, et d elle seule (juste : %s)', async (correct) => {
+      const state = await serveNextQuestion(db, player, afterCooldown)
+
+      await answerServed(correct, afterCooldown)
+
+      const pool = await db.select().from(missedPool)
+      expect(pool.filter(entry => entry.lastPlayedAt !== null)).toMatchObject([
+        { questionId: state.question?.id, lastPlayedAt: afterCooldown },
+      ])
+    })
+
     it('incrémente le compteur de la question sur une bonne réponse', async () => {
       const state = await serveNextQuestion(db, player, afterCooldown)
       const questionId = state.question?.id ?? ''
