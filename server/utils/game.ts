@@ -36,7 +36,7 @@ import { playedToday } from './playedDays'
 import { FLOOR_COUNT } from '../../shared/utils/floors'
 import { gameHour } from '../../shared/utils/time'
 import { grantKey, KEYS_TO_UNLOCK, keyHoldersQuery, keyToPlace, placeKeyIfRoom } from './bossKeys'
-import { bossView, enterBossFight, resolveTrial, servedTrial, serveNextTrial, toHeldTrials, trialsQuery } from './boss'
+import { bossView, duelQuery, enterBossFight, fightRules, resolveTrial, resolveTurn, servedTrial, serveNextTrial, serveRound, toHeldTrials, trialsQuery } from './boss'
 import { floorSizeQuery, nextFloorTotal, nextQuestionQuery, sizeOf, upcomingQuestions } from './deck'
 import { closeAttempt, openAttempt, soberUp } from './journey'
 import { effectsQuery, toEffectViews } from './effects'
@@ -49,6 +49,7 @@ import { rulesWithEffects, SPELLS } from './spellbook'
 import {
   acceptedAnswers,
   activeEffects,
+  bossDuels,
   bossKeys,
   bossTrials,
   categories,
@@ -75,7 +76,7 @@ import type { FloorRules } from './rules'
 import type { ChestItemId, ItemId } from '../../shared/utils/items'
 import type { ChestState, SpellId } from '../../shared/utils/spells'
 import type { Database } from '../db/client'
-import type { MissedPoolEntry, Question, RecoveryQuestion, Reservation, User } from '../db/schema'
+import type { BossDuel, MissedPoolEntry, Question, RecoveryQuestion, Reservation, User } from '../db/schema'
 
 export interface ServedQuestion {
   id: string
@@ -270,6 +271,8 @@ export interface GameState {
 
 /** La porte du boss telle que le joueur la trouve. */
 export interface DoorView {
+  /** La tour s'arrête ici pour l'instant : ni clé à poser, ni combat. Voir specs/boss.md#porte-scellée. */
+  sealed: boolean
   /** Une clé posée par l'équipe ; toujours vrai pour un joueur sans équipe. */
   unlocked: boolean
   /** Ouverte par ce joueur-là (`openDoor`). */
@@ -332,6 +335,8 @@ export interface PlayerSnapshot {
   recoveryRun: RecoveryQuestion[]
   /** Les épreuves du combat de boss, vides hors combat. Lues dans le même lot. */
   trials: HeldTrial[]
+  /** Le duel contre le boss de l'étage 2, absent hors combat. Lu dans le même lot. */
+  duel?: BossDuel
 }
 
 /**
@@ -458,6 +463,7 @@ function snapshotQueries(db: Database, userId: number) {
       .orderBy(recoveryQuestions.position),
     // Vide hors combat de boss, pour la même raison.
     trialsQuery(db, userId),
+    duelQuery(db, userId),
     // Vide hors équipe ; ailleurs, deux lignes au plus.
     keyHoldersQuery(db, userId),
   ] as const
@@ -465,7 +471,7 @@ function snapshotQueries(db: Database, userId: number) {
 
 type SnapshotQueries = ReturnType<typeof snapshotQueries>
 
-function toSnapshot([[row], [held], effects, recoveryRun, trials, keyHolders]: BatchResponse<SnapshotQueries>): PlayerSnapshot {
+function toSnapshot([[row], [held], effects, recoveryRun, trials, [duel], keyHolders]: BatchResponse<SnapshotQueries>): PlayerSnapshot {
   return {
     // Le joueur porte ses deux décomptes de questions vues, il ne les compte
     // plus : les compter coûtait une ligne par question déjà vue, à chaque
@@ -489,6 +495,7 @@ function toSnapshot([[row], [held], effects, recoveryRun, trials, keyHolders]: B
     focusLoss: held?.focusLoss === 1,
     recoveryRun,
     trials: toHeldTrials(trials),
+    duel,
   }
 }
 
@@ -1043,7 +1050,7 @@ function stateFrom(snapshot: PlayerSnapshot, now: Date): GameState {
     // Vide par défaut, et rempli par la seule fonction qui vient d'écrire :
     // un état construit sans rien débloquer n'annonce rien.
     unlocked: [] as AchievementId[],
-    boss: bossView(user, snapshot.trials, rulesForFloor(user.currentFloor)),
+    boss: bossView(user, snapshot.trials, snapshot.duel, fightRules(user, snapshot.trials)),
     door: null as DoorView | null,
   }
 
@@ -1193,7 +1200,15 @@ export async function readGameState(db: Database, user: User, now: Date): Promis
   const trial = servedTrial(snapshot.trials)
 
   if (trial?.expiresAt && isExpired(trial.expiresAt, rulesForFloor(snapshot.user.currentFloor), now)) {
-    const unlocked = await resolveTrial(db, snapshot.user, trial, '', rulesForFloor(snapshot.user.currentFloor), now)
+    const unlocked = await resolveTrial(db, snapshot.user, trial, '', fightRules(snapshot.user, snapshot.trials), now)
+    return withUnlocked(await buildState(db, user.id, now), unlocked)
+  }
+
+  // Le tour du duel, de même : le joueur a calé.
+  const { duel } = snapshot
+
+  if (duel?.expiresAt && isExpired(duel.expiresAt, rulesForFloor(snapshot.user.currentFloor), now)) {
+    const unlocked = await resolveTurn(db, snapshot.user, duel, '', rulesForFloor(snapshot.user.currentFloor), now)
     return withUnlocked(await buildState(db, user.id, now), unlocked)
   }
 
@@ -1515,11 +1530,15 @@ export async function openPlayerChest(
 
 /**
  * La porte du boss de ce joueur. Déverrouillée pour qui n'a pas d'équipe ;
- * pour une équipe, dès qu'une clé est posée, et pour de bon.
+ * pour une équipe, dès qu'une clé est posée, et pour de bon. Scellée, elle ne se
+ * déverrouille pour personne : le joueur ne peut que redescendre au camp.
  */
 function doorView({ user, hasKey, keyHolders }: PlayerSnapshot): DoorView {
-  const unlocked = user.team === null || keyHolders.length >= KEYS_TO_UNLOCK
-  return { unlocked, opened: unlocked && user.doorOpened, hasKey, keyHolders, spot: user.doorSpot, bossAttemptNumber: user.bossAttemptNumber }
+  // L'admin et les joueurs test passent le scellé, comme la maintenance : ce sont
+  // eux qui essaient le boss avant son ouverture.
+  const sealed = rulesForFloor(user.currentFloor).doorSealed && !user.isAdmin && !user.isTest
+  const unlocked = !sealed && (user.team === null || keyHolders.length >= KEYS_TO_UNLOCK)
+  return { sealed, unlocked, opened: unlocked && user.doorOpened, hasKey, keyHolders, spot: user.doorSpot, bossAttemptNumber: user.bossAttemptNumber }
 }
 
 /** La porte, si le joueur est devant elle (`bossDoor`) ; null ailleurs. */
@@ -1536,7 +1555,7 @@ export async function placeKey(db: Database, user: User, now: Date): Promise<Gam
   const snapshot = await loadSnapshot(db, user.id)
   const door = doorOf(snapshot, now)
 
-  if (!door?.hasKey || door.unlocked) {
+  if (!door?.hasKey || door.unlocked || door.sealed) {
     return stateFrom(snapshot, now)
   }
 
@@ -1627,8 +1646,11 @@ export async function enterBoss(db: Database, user: User, now: Date): Promise<Ga
  * laissé passer. Sinon, l'épreuve suivante. Voir specs/boss.md.
  */
 async function advanceBossFight(db: Database, snapshot: PlayerSnapshot, user: User, now: Date): Promise<GameState> {
-  if (bossFightState(user, snapshot.trials.length > 0) === 'running') {
-    await serveNextTrial(db, user, snapshot.trials, rulesForFloor(user.currentFloor), now)
+  if (bossFightState(user, false) === 'running') {
+    const rules = fightRules(user, snapshot.trials)
+    await (rules.bossGame === 'duel'
+      ? serveRound(db, user, snapshot.duel, rules, now)
+      : serveNextTrial(db, user, snapshot.trials, rules, now))
     return buildState(db, user.id, now)
   }
 
@@ -1665,6 +1687,7 @@ async function crossFloor(db: Database, user: User, rules: FloorRules, now: Date
   await db.batch([
     db.delete(reservations).where(eq(reservations.userId, user.id)),
     db.delete(bossTrials).where(eq(bossTrials.userId, user.id)),
+    db.delete(bossDuels).where(eq(bossDuels.userId, user.id)),
     // Étage neuf : le décompte des questions vues et le boss repartent de zéro
     // avec lui. Écrits dans le même lot que l'étage, sinon un franchissement
     // interrompu laisserait le joueur au palier suivant avec ceux du précédent.
@@ -2245,6 +2268,8 @@ export async function submitAnswer(
   answer: string,
   now: Date,
   source: AnswerSource = 'player',
+  /** Le tour du duel auquel elle répond. Sans effet hors duel. */
+  turn?: number,
 ): Promise<GameState> {
   // Les libellés acceptés voyagent avec l'instantané : juger la réponse ne coûte
   // plus d'aller-retour à part.
@@ -2257,7 +2282,19 @@ export async function submitAnswer(
   // focus y envoie la réponse en l'état, sans l'enregistrer — la table
   // des pertes de focus ne connaît que les questions du deck.
   if (trial) {
-    const unlocked = await resolveTrial(db, snapshot.user, trial, answer, rulesForFloor(snapshot.user.currentFloor), now)
+    const unlocked = await resolveTrial(db, snapshot.user, trial, answer, fightRules(snapshot.user, snapshot.trials), now)
+    return withUnlocked(await buildState(db, user.id, now), unlocked)
+  }
+
+  // Le duel : un tour, jugé de même. La perte de focus y joue ce qui est saisi.
+  if (snapshot.duel?.expiresAt) {
+    // Le tour suivant s'ouvre avec la réplique du boss, sans clic : une réponse
+    // renvoyée parce que son résultat s'est perdu y serait jugée « déjà dit ».
+    if (turn !== snapshot.duel.turn) {
+      return stateFrom(snapshot, now)
+    }
+
+    const unlocked = await resolveTurn(db, snapshot.user, snapshot.duel, answer, rulesForFloor(snapshot.user.currentFloor), now)
     return withUnlocked(await buildState(db, user.id, now), unlocked)
   }
 

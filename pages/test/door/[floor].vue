@@ -4,7 +4,7 @@
          première fois dans l'onglet : porte, introduction, combat. -->
     <AssetsLoadingScreen
       v-if="!bossAssets.done.value"
-      :floor="floor"
+      :floor="bossStageOf(floor).floor"
     />
 
     <BossIntro
@@ -22,6 +22,7 @@
       :key-placed="keyPlaced"
       :has-key="hasKey"
       :unlocked="arrival.solo || keyPlaced"
+      :sealed="arrival.sealed"
       :opened="opened"
       @place-key="placeKey"
       @open-door="opened = true"
@@ -54,6 +55,7 @@
 //
 // Entrer enchaîne les trois phases du boss : l'introduction de l'étage
 // (BossIntro) s'il en a une au catalogue, puis le banc du combat.
+import { bossStageOf } from '~~/utils/bossStage'
 import { BOSS_DOORS, type BossDoorEntry } from '~~/utils/bossDoors'
 import { BOSSES } from '~~/utils/bosses'
 import { BOSS_INTROS, introFor } from '~~/utils/bossIntros'
@@ -80,6 +82,8 @@ interface Arrival {
   solo: boolean
   /** Le joueur a déjà ouvert cette porte. */
   opened: boolean
+  /** La tour s'arrête à cette porte pour l'instant. */
+  sealed?: boolean
 }
 
 const SCENARIOS: Arrival[] = [
@@ -89,6 +93,7 @@ const SCENARIOS: Arrival[] = [
   { id: 'placed-none', label: 'Clé posée · sans clé', keyPlaced: true, hasKey: false, solo: false, opened: false },
   { id: 'solo', label: 'Sans équipe', keyPlaced: false, hasKey: false, solo: true, opened: false },
   { id: 'opened', label: 'Déjà ouverte', keyPlaced: true, hasKey: false, solo: false, opened: true },
+  { id: 'sealed', label: 'Scellée', keyPlaced: false, hasKey: true, solo: false, opened: false, sealed: true },
 ]
 
 const scenario = ref(SCENARIOS[0]!.id)
@@ -111,7 +116,7 @@ function reset(): void {
 
 watch(scenario, reset)
 
-const bossAssets = useBossAssetsLoadingScreen(floor)
+const bossAssets = useBossAssetsLoadingScreen(bossStageOf(floor).floor)
 const router = useRouter()
 
 const boss = BOSSES[floor]

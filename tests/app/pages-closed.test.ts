@@ -28,6 +28,7 @@ const OTHER_ADMIN_PAGES = [
   'test/door/[floor].vue',
   'test/boss/1/index.vue',
   'test/boss/1/victory.vue',
+  'test/boss/2/index.vue',
   'test/loading.vue',
 ]
 

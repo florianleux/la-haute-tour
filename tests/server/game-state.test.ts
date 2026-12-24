@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { eq } from 'drizzle-orm'
 import { setDatabase } from '../../server/db/client'
-import { activeEffects, pocketSpells, users } from '../../server/db/schema'
+import { activeEffects, bossDuels, pocketSpells, users } from '../../server/db/schema'
+import { openRound } from '../../server/utils/duel'
+import { rulesForFloor } from '../../server/utils/rules'
 import { createPlayer, createQuestion, createTestDatabase } from '../helpers/db'
 import { apiRequest, installNitroGlobals, mountHandler, sessionCookieFor } from '../helpers/nitro'
 import type { Database } from '../../server/db/client'
@@ -174,6 +176,19 @@ describe('endpoints de jeu', () => {
     const response = await answer(post('/answer', { answer: 'a'.repeat(61) }, cookie))
 
     expect(response.status).toBe(400)
+  })
+
+  it('joue le tour du duel que la réponse nomme, et lui seul', async () => {
+    const userId = await createPlayer(db, { discordId: 'duelliste', username: 'duelliste', currentFloor: 2, bossHp: 3 })
+    await db.insert(bossDuels).values({ userId, ...openRound(null, 1, rulesForFloor(2), new Date(), Math.random) })
+    const send = async (body: object): Promise<Response> =>
+      answer(post('/answer', { answer: 'Fer', ...body }, await sessionCookieFor(userId)))
+
+    const played = await (await send({ turn: 0 })).json()
+    expect(played.boss.duel).toMatchObject({ turn: 1, end: null })
+
+    const resent = await (await send({ turn: 0 })).json()
+    expect(resent.boss.duel).toEqual(played.boss.duel)
   })
 
   it('ouvre le coffre par son propre endpoint, sans rien avancer d autre', async () => {

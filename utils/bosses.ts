@@ -36,7 +36,7 @@ export interface BossEntry {
   defeatLine: string
   /** Sa réplique à l'outro de victoire, quand le joueur l'a battu. */
   victoryLine: string
-  /** Sa réplique à l'outro de victoire, quand il laisse passer le joueur au 6e combat perdu. */
+  /** Sa réplique à l'outro de victoire, quand il laisse passer le joueur au dernier combat perdu. */
   passLine: string
 }
 

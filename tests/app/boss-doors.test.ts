@@ -8,6 +8,9 @@ const publicDir = fileURLToPath(new URL('../../public', import.meta.url))
 
 const doors = Object.values(BOSS_DOORS).filter((door): door is BossDoorEntry => door !== undefined)
 
+/** Une porte sans illustration à elle, et l'étage qui lui prête la sienne : le boss de cet étage se tient derrière (bossStageOf). */
+const BORROWED: Partial<Record<string, string>> = { 2: '1' }
+
 /** Les trois pourcentages d'une serrure, `left-[x%] top-[y%] w-[w%]`. */
 function keyholeAt(keyhole: string): number[] {
   const match = /^left-\[([\d.]+)%\] top-\[([\d.]+)%\] w-\[([\d.]+)%\]$/.exec(keyhole)
@@ -21,7 +24,7 @@ describe('les portes de boss', () => {
     for (const [floor, door] of Object.entries(BOSS_DOORS)) {
       for (const image of [door!.image, ...door!.leaves, door!.key]) {
         // Dans le dossier de son boss : l'écran de chargement du boss l'attend.
-        expect(image).toMatch(new RegExp(`^/images/boss/${floor}/`))
+        expect(image).toMatch(new RegExp(`^/images/boss/${BORROWED[floor] ?? floor}/`))
         expect(existsSync(join(publicDir, image))).toBe(true)
       }
     }

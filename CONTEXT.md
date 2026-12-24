@@ -19,6 +19,7 @@ Un concept absent du glossaire s'y ajoute **avant** d'être codé.
 | Que dit la règle ? | [`specs/`](specs/spec.md) — mécanique, validation, anti-triche, écrans, admin |
 | Combien vaut-elle ? | [`server/utils/rules.ts`](server/utils/rules.ts) — le jeu de règles, consultable par étage |
 | Que devient le joueur ? | [`server/utils/mechanics.ts`](server/utils/mechanics.ts) — les décisions, sans base de données |
+| Comment se joue le duel du boss de l'étage 2 ? | [`server/utils/duel.ts`](server/utils/duel.ts) — les tours, les schémas que le boss suit et ce que l'écran a le droit de voir, sans base de données ; [`server/utils/boss.ts`](server/utils/boss.ts) l'écrit |
 | Comment est-ce lu et écrit ? | [`server/utils/game.ts`](server/utils/game.ts) — lectures, écritures, réservation |
 | Où en est le joueur, sans rien changer ? | [`server/utils/game.ts`](server/utils/game.ts) — `readPhase()` : la phase seule, lecture pure, pour les gardes |
 | Quelle question vient ensuite ? | [`server/utils/deck.ts`](server/utils/deck.ts) — `upcomingQuestions()` : l'ordre du deck, partagé par l'ascension et les gestes d'admin |

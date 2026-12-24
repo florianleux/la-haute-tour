@@ -21,6 +21,7 @@
       :key-placed="door.keyHolders.length > 0"
       :has-key="door.hasKey"
       :unlocked="door.unlocked"
+      :sealed="door.sealed"
       :opened="opened"
       @place-key="emit('placeKey')"
       @open-door="openDoor"

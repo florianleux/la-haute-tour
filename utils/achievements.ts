@@ -129,7 +129,7 @@ const CONDITIONS: Record<AchievementId, string> = {
   BOSS_BEATEN: 'Vaincre un gardien.',
   BOSS_PERFECT: 'Vaincre un gardien sans rater une épreuve.',
   BOSS_FIRST_TRY: 'Vaincre un gardien au premier combat.',
-  BOSS_PASSED: 'Être laissé passer par un gardien, au sixième combat.',
+  BOSS_PASSED: 'Être laissé passer par un gardien, au dernier combat.',
   JULIEN_BEATEN: 'Vaincre Julien Le Perse.',
   JULIEN_DEFEAT: 'Perdre contre Julien Le Perse.',
   FIRST_CAST: 'Lancer un premier sort.',

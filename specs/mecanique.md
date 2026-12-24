@@ -42,8 +42,8 @@ Le serveur détermine seul la phase du joueur. Le client ne choisit jamais son �
 | `recovery` | Plus de vies, attente écoulée, Pool Échecs assez fourni | Les questions de rattrapage, une à une, avec le même mécanisme de réservation et de verdict qu'en ascension |
 | `floorEnd` | Toutes les questions de l'étage vues, verdict de la dernière encore à l'écran | Le palier atteint — prélude du boss de l'étage, plus la fin elle-même. Le verdict quitté, c'est `bossDoor`. Voir [`boss.md`](./boss.md) |
 | `deckEnd` | Toutes les questions de l'étage vues, et l'étage d'au-dessus vide | Le message de fin du deck, sans action. Phase terminale tant que le deck ne change pas. Voir [`spec.md`](./spec.md#glossaire) (Fin du deck) |
-| `bossDoor` | `floorEnd` franchi, boss pas encore battu | La porte du boss — verrouillée (aucune clé posée côté équipe) ou déverrouillée, puis ouverte par le joueur (`opened`, par joueur) : des champs, pas des phases. Voir [`boss.md`](./boss.md#porte-à-clé) |
-| `bossFight` | Porte déverrouillée (ou pas d'équipe), combat en cours, ou boss battu dont la victoire reste à lire | Le combat de boss actif — PV du boss, vies du joueur, épreuve en cours (sans ce qui la valide), puis son verdict. Voir [`boss.md`](./boss.md) |
+| `bossDoor` | `floorEnd` franchi, boss pas encore battu | La porte du boss — verrouillée (aucune clé posée côté équipe) ou déverrouillée, puis ouverte par le joueur (`opened`, par joueur) : des champs, pas des phases. Scellée (`sealed`), elle arrête la tour à son étage. Voir [`boss.md`](./boss.md#porte-à-clé) |
+| `bossFight` | Porte déverrouillée (ou pas d'équipe), combat en cours, ou boss battu dont la victoire reste à lire | Le combat de boss actif — PV du boss, vies du joueur, épreuve en cours (sans ce qui la valide) ou manche du duel, puis son verdict. Voir [`boss.md`](./boss.md) |
 | `gameOver` | Boss du dernier étage battu, ou passé automatiquement | Message de fin. Phase terminale |
 
 ### Transitions

@@ -32,6 +32,8 @@ export interface FakeNuxt {
   payloadOf: (key: string) => unknown
   /** Appels réseau, vidages de cache et navigations, dans l'ordre où ils ont eu lieu. */
   calls: () => string[]
+  /** Le corps du dernier appel réseau. */
+  lastBody: () => unknown
   /** Les routes demandées, dans l'ordre. */
   navigations: () => string[]
   /** Les rechargements complets de l'application, dans l'ordre. */
@@ -78,6 +80,7 @@ export function installAppGlobals(): FakeNuxt {
   const refresh = vi.fn(async (): Promise<void> => {})
   let fetchRejection: unknown = null
   let fetchResponse: unknown = { ok: true }
+  let lastBody: unknown
   let lastReload: { path: string, expires: number } | null = null
 
   const identity = computed<MeResponse | null>(
@@ -156,7 +159,8 @@ export function installAppGlobals(): FakeNuxt {
     watch,
     ref,
     computed,
-    $fetch: vi.fn(async (url: string, options?: { method?: string, query?: Record<string, unknown> }) => {
+    $fetch: vi.fn(async (url: string, options?: { method?: string, query?: Record<string, unknown>, body?: unknown }) => {
+      lastBody = options?.body
       const query = options?.query
         ? `?${new URLSearchParams(Object.entries(options.query).map(([k, v]) => [k, String(v)]))}`
         : ''
@@ -198,6 +202,7 @@ export function installAppGlobals(): FakeNuxt {
     cached: key => payloads.get(key) ?? null,
     payloadOf: key => nuxtPayload.data[key] ?? null,
     calls: () => [...calls],
+    lastBody: () => lastBody,
     navigations: () => [...navigations],
     reloads: () => [...reloads],
     refresh,
@@ -208,6 +213,7 @@ export function installAppGlobals(): FakeNuxt {
       navigations.length = 0
       reloads.length = 0
       calls.length = 0
+      lastBody = undefined
       // Remise à l'implémentation par défaut, et pas seulement au compteur
       // d'appels : un test qui pilote la relecture la laisserait sinon en place
       // pour tous les suivants du fichier.

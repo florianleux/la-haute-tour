@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  BOSS_FIGHT_COUNT,
   bossFightOpening,
   bossFightState,
   bossOutcome,
@@ -164,7 +163,7 @@ describe('combat de boss', () => {
     })
 
     it('fausse sur la dernière vie du dernier combat, le boss laisse passer', () => {
-      const fields = judgeTrial({ ...fighting, lives: 1, bossAttemptNumber: BOSS_FIGHT_COUNT }, false, rules, NOW)
+      const fields = judgeTrial({ ...fighting, lives: 1, bossAttemptNumber: rules.bossFightCount }, false, rules, NOW)
 
       expect(fields).toEqual({ lives: 0, bossHp: 0 })
       expect(bossFightState({ ...fighting, ...fields }, true)).toBe('passed')

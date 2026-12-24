@@ -1,6 +1,6 @@
 # Boss
 
-> **En partie implémenté.** Le combat (#34) existe : épreuves tirées et jugées par le serveur, victoire qui franchit le palier, défaite qui mène à l'attente, sans rattrapage. Les paliers de difficulté et le passage automatique aussi (#35) : le combat N sert les 10 drapeaux du combat N, et le 6e combat perdu franchit le palier. La porte retenue (#137) aussi, et les clés : l'admin en donne une (#138), le joueur la pose, une clé déverrouille la porte pour l'équipe (#139, une seule clé depuis le 2026-12-03), « Redescendre » au camp, position retenue (#140), le camp en attente de porte, qui dit la clé attendue et offre « Remonter » (#141), et la défaite qui attend au camp avant de remonter, comme la dernière vie perdue sur la dernière question qui mène droit à la porte (#143). Les reliques aussi (#40), Objets de l'Inventaire, l'introduction jouée une seule fois (#39), la relecture de l'état devant la porte et au camp (#142), et le loot forcé de la clé (#38). Pas encore : le profil qui distingue un combat (#36 : une tentative de combat, sans question vue, ne s'écrit pas). Les étages 2 à 6 rejouent Julien Le Perse en attendant leur boss.
+> **En partie implémenté.** Le combat (#34) existe : épreuves tirées et jugées par le serveur, victoire qui franchit le palier, défaite qui mène à l'attente, sans rattrapage. Les paliers de difficulté et le passage automatique aussi (#35) : le combat N sert les 10 drapeaux du combat N, et le 6e combat perdu franchit le palier. La porte retenue (#137) aussi, et les clés : l'admin en donne une (#138), le joueur la pose, une clé déverrouille la porte pour l'équipe (#139, une seule clé depuis le 2026-12-03), « Redescendre » au camp, position retenue (#140), le camp en attente de porte, qui dit la clé attendue et offre « Remonter » (#141), et la défaite qui attend au camp avant de remonter, comme la dernière vie perdue sur la dernière question qui mène droit à la porte (#143). Les reliques aussi (#40), Objets de l'Inventaire, l'introduction jouée une seule fois (#39), la relecture de l'état devant la porte et au camp (#142), et le loot forcé de la clé (#38). Pas encore : le profil qui distingue un combat (#36 : une tentative de combat, sans question vue, ne s'écrit pas). L'étage 2 a son mini-jeu, le [duel des éléments](./boss-etage2-elements.md), mais sa porte reste scellée. Les étages 3 à 6 rejouent Julien Le Perse en attendant leur boss.
 
 Chaque étage se termine par un boss. Battu, il ouvre le suivant. Contrairement
 aux questions du deck, chaque boss est un mini-jeu propre — le cadre ci-dessous
@@ -12,9 +12,9 @@ pas.
 - **Un boss par étage**, 6 au total.
 - Le boss a **7 PV** (`bossHp`). Une épreuve juste lui retire 1 PV, une
   épreuve fausse retire 1 vie au joueur. **C'est le modèle par défaut** : un
-  boss peut le remplacer entièrement par sa propre logique de victoire/défaite
-  (par exemple sans PV ni vies ; aucun boss de ce genre n'est encore
-  spécifié — `boss-etage2-tacautac.md`, cité ici, n'existe pas).
+  boss peut changer ses PV, son nombre de combats et ce qui tient lieu
+  d'épreuve. Celui de l'étage 2 a 3 PV, 3 combats, et des manches de duel, voir
+  [`boss-etage2-elements.md`](./boss-etage2-elements.md).
 - **10 épreuves par combat** sous le modèle par défaut — ce nombre découle
   du calcul PV/vies (7 PV + 3 vies) et ne s'applique pas aux boss qui s'en
   écartent. Le combat s'arrête dès que le boss est à 0 PV (victoire) ou le
@@ -49,7 +49,7 @@ Ce que le combat de boss ajoute, en propre, à l'état de joueur (voir
 
 - **`bossHp`** — PV du boss pour le combat en cours, remis à 7 (ou au plein du
   boss) à l'ouverture de chaque nouveau combat.
-- **`bossAttemptNumber`** — lequel des 6 combats maximum est en cours, ce qui
+- **`bossAttemptNumber`** — lequel des combats possibles est en cours, ce qui
   détermine la difficulté. Remis à zéro au franchissement du palier, comme
   `floorCursor`.
 - Une **table dédiée** liant une ligne `attempts` à son combat de boss (quel
@@ -61,13 +61,13 @@ Ce que le combat de boss ajoute, en propre, à l'état de joueur (voir
 
 ## Tentatives et difficulté
 
-- **6 combats maximum**, en 3 paliers dégressifs : difficile (combats 1-2),
+- **6 combats maximum** par défaut (`bossFightCount`), en 3 paliers dégressifs : difficile (combats 1-2),
   moyen (combats 3-4), facile (combats 5-6). La difficulté joue sur le
   **contenu des épreuves lui-même** — pas sur le timer ni une autre règle
   transversale — donc elle est propre à chaque boss : c'est le curateur qui
   place ses épreuves les plus dures dans les tranches 1-2 en construisant les
   60.
-- **6 échecs consécutifs → passage automatique** (`passed`) à l'étage suivant :
+- **Dernier combat perdu → passage automatique** (`passed`) à l'étage suivant :
   pas d'outro de défaite ni d'attente, « Le boss te laisse passer » se lit sur
   l'arène, puis « Continuer » franchit le palier, comme après une victoire.
 - **1er combat** : le joueur entre avec les vies qu'il lui restait à la fin
@@ -188,6 +188,23 @@ Le joueur qui finit l'étage arrive devant la porte. Ce qu'il y trouve :
 - **Une guilde qui n'aura jamais de clé** : cas accepté, aucun geste admin
   pour déverrouiller une porte.
 
+### Porte scellée
+
+Une porte **scellée** (`sealed`) arrête la tour à son étage : son boss n'est pas
+encore prêt. Celle de l'étage 2, la Porte de Véga, l'est depuis le 2026-12-22.
+
+- Personne ne la déverrouille, joueur sans équipe compris. Une clé reste dans
+  l'Inventaire et ne se pose pas.
+- Le seul geste est **Redescendre** au camp, qui dit que la porte est scellée.
+  « Remonter » y reste inactif.
+- Ni la porte ni le camp ne relisent l'état : aucune clé ne l'ouvrira.
+- **L'admin et les joueurs test** la trouvent comme une porte ordinaire, pour
+  essayer le boss en vrai avant son ouverture.
+- Un joueur déjà en plein combat, ou déjà monté plus haut, n'est pas touché. Un
+  combat ouvert avec les drapeaux se finit avec eux.
+- C'est une règle de l'étage (`doorSealed`, `server/utils/rules.ts`) : la retirer
+  ouvre l'étage.
+
 ### Les portes de tous les étages
 
 Un seul écran de porte sert les 6 étages. Ce qui change d'une porte à
@@ -198,6 +215,9 @@ l'illustration sont du décor. Banc de design : `/test/door/<étage>`, sans clé
 posée ou avec la clé posée.
 
 ## Contenu des épreuves — pas d'aléatoire
+
+Cette section vaut pour les boss à épreuves curatées. Le duel de l'étage 2 n'en a
+pas : le joueur et le boss y disent ce qu'ils veulent.
 
 Le contenu d'un combat de boss n'est **jamais tiré au hasard** : les 10
 épreuves d'un combat sont choisies à la main, une fois, en base. Seul leur
@@ -235,8 +255,8 @@ n'y va pas : elle reste préchargée avec le jeu. Voir la section « Images » d
   les boss : figure, joueur, barres de vie et coups. Seule l'épreuve au
   milieu change d'un boss à l'autre ; le nom et la figure viennent du
   catalogue des boss (`bosses`).
-- **Chaque épreuve juste** anime la barre de vie du boss : elle perd 1/7 et le
-  boss vibre. Une épreuve fausse retire une vie au joueur sans animation
+- **Chaque épreuve juste** anime la barre de vie du boss : elle perd un PV et
+  le boss vibre. Une épreuve fausse retire une vie au joueur sans animation
   particulière pour l'instant — juste l'affichage qui baisse.
 - **Chaque combat** se termine par une animation de victoire ou de défaite —
   l'outro de victoire (`bossVictory`) ou celle de défaite (`bossOutro`) — la
@@ -269,7 +289,7 @@ n'y va pas : elle reste préchargée avec le jeu. Voir la section « Images » d
 
 ## Récompense
 
-Battre un boss (vraie victoire ou passage automatique après 6 échecs) laisse
+Battre un boss (vraie victoire ou passage automatique) laisse
 une **relique** — une par boss (6 au total).
 
 - **Un Objet de l'Inventaire**, comme le Fromage : rien qu'un Objet de plus
@@ -277,7 +297,7 @@ une **relique** — une par boss (6 au total).
   pas de section à part ; une relique pas encore obtenue ne se montre nulle
   part.
 - **Laissée au verdict qui achève le combat** — la dernière épreuve juste, ou
-  la dernière vie du 6e combat —, une seule fois, même si deux réponses
+  la dernière vie du dernier combat —, une seule fois, même si deux réponses
   partent ensemble. Ce moment vaut pour le dernier étage aussi, qui finit la
   partie sans franchir de palier.
 - **Montrée** par le geste de l'outro de victoire : l'écran d'objet obtenu,

@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm'
 import { check, index, integer, primaryKey, sqliteTable, text, unique } from 'drizzle-orm/sqlite-core'
 import { ACHIEVEMENT_IDS } from '../../shared/utils/achievements'
+import { ROUND_ENDS } from '../../shared/utils/elements'
 import { FLOOR_COUNT } from '../../shared/utils/floors'
 import { GENDERS } from '../../shared/utils/genders'
 import { GIFT_IDS } from '../../shared/utils/gifts'
@@ -515,6 +516,33 @@ export const bossTrials = sqliteTable('boss_trials', {
 }, table => [primaryKey({ columns: [table.userId, table.position] })])
 
 /**
+ * Le duel en cours contre le boss de l'étage 2 : une ligne par joueur, réécrite à
+ * chaque tour. Pas une ligne par élément cité : rien ne lit un tour seul, et une
+ * manche en compte une centaine. Elle vit et meurt comme `boss_trials`.
+ * Voir docs/adr/0015 et specs/boss-etage2-elements.md.
+ */
+export const bossDuels = sqliteTable('boss_duels', {
+  userId: integer('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  /** La manche en cours, 0 pour la première. */
+  round: integer('round').notNull(),
+  /** Le tour du joueur sur tout le combat : la garde contre deux envois simultanés. */
+  turn: integer('turn').notNull(),
+  roundsWon: integer('rounds_won').notNull(),
+  /** Combien d'éléments cités à deux font caler le boss dans cette manche. Jamais servi au joueur. */
+  stallAt: integer('stall_at').notNull(),
+  /** Les numéros atomiques cités dans la manche, dans l'ordre, le joueur d'abord. */
+  said: text('said', { mode: 'json' }).$type<number[]>().notNull(),
+  /** La fin du tour du joueur. Null manche finie. */
+  expiresAt: integer('expires_at', { mode: 'timestamp' }),
+  /** Pourquoi la manche s'est arrêtée. Null tant qu'elle court. */
+  roundEnd: text('round_end', { enum: ROUND_ENDS }),
+  /** Ce que le joueur a tapé au tour qui a fini la manche. */
+  submittedAnswer: text('submitted_answer'),
+})
+
+/**
  * Une contestation : le joueur affirme que sa réponse valait la bonne, l'admin
  * tranche. Une seule par question et par joueur — contester deux fois n'ajoute
  * rien à arbitrer. Voir specs/validation.md#contestation.
@@ -829,3 +857,4 @@ export type Settings = typeof settings.$inferSelect
 export type Achievement = typeof achievements.$inferSelect
 export type Flag = typeof flags.$inferSelect
 export type BossTrial = typeof bossTrials.$inferSelect
+export type BossDuel = typeof bossDuels.$inferSelect

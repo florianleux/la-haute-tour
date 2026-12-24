@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { blockedByMaintenance, dueLesson, fallQuestionId, focusLossNotice, gameScreen, isAnswering, isAtCamp, isHazy, nextActionLabel, playView, runningTimer, victoryOnScreen } from '../../utils/phase'
 import { demoState as state } from '../../utils/demo'
+import { bossThinks } from '../../utils/duel'
 
 describe('entrée dans la partie', () => {
   // Le bouton du poster, au camp : un mot, comme celui du rattrapage.
@@ -16,12 +17,13 @@ const fight = {
   maxHp: 7,
   trial: { image: '0000000000000001', expiresAt: '2026-09-03T12:00:30.000Z', focusGraceMs: 1_000 },
   verdict: null,
+  duel: null,
   outcome: null,
   relic: null,
 }
 
 /** La porte du boss verrouillée, le joueur devant elle. */
-const lockedDoor = { unlocked: false, opened: false, hasKey: false, keyHolders: [], spot: 'door' as const, bossAttemptNumber: 0 }
+const lockedDoor = { sealed: false, unlocked: false, opened: false, hasKey: false, keyHolders: [], spot: 'door' as const, bossAttemptNumber: 0 }
 
 const question = {
   id: 'q1',
@@ -469,6 +471,44 @@ describe('carte de jeu', () => {
     expect(card(passed, { chestOf: null, fallenOn: null, bossEndOn: 'passed' }))
       .toEqual({ card: 'bossFight', action: { label: 'Continuer', move: 'leave' } })
     expect(card(passed)).toEqual({ card: 'result', action: null })
+  })
+})
+
+// specs/boss-etage2-elements.md
+describe('duel des éléments', () => {
+  const duel = {
+    round: 0,
+    turn: 1,
+    memory: 'none' as const,
+    said: [],
+    bossElement: 26,
+    remark: null,
+    expiresAt: '2026-12-22T12:00:17.000Z',
+    timerMs: 15_000,
+    focusGraceMs: 1_000,
+    end: null,
+  }
+  const boss = { ...fight, hp: 3, maxHp: 3, trial: null, duel }
+  const lost = { ...boss, duel: { ...duel, expiresAt: null, end: { reason: 'timeout' as const, submittedAnswer: '' } } }
+
+  it('fait courir le chrono du tour, sans autre bouton que répondre', () => {
+    const playing = state({ phase: 'bossFight', boss })
+
+    expect(runningTimer(playing)).toEqual({ id: duel.expiresAt, expiresAt: duel.expiresAt, focusGraceMs: 1_000 })
+    expect(playView(playing)).toMatchObject({ card: 'bossFight', action: null })
+  })
+
+  it('s arrête à la fin de la manche, et « Suivant » ouvre la suivante', () => {
+    const ended = state({ phase: 'bossFight', boss: lost })
+
+    expect(runningTimer(ended)).toBeNull()
+    expect(playView(ended)).toMatchObject({ card: 'bossFight', action: { label: 'Suivant', move: 'advance' } })
+  })
+
+  it('laisse le boss réfléchir avant de rendre la main', () => {
+    expect(bossThinks(duel, 17)).toBe(true)
+    expect(bossThinks(duel, 15)).toBe(false)
+    expect(bossThinks({ ...duel, bossElement: null }, 17)).toBe(false)
   })
 })
 

@@ -7,6 +7,7 @@ import { requirePlayer, resetPlayer } from './players'
 import { numericRouteId } from './routes'
 import { rulesForFloor } from './rules'
 import {
+  bossDuels,
   bossTrials,
   pocketSpells,
   missedPool,
@@ -222,6 +223,7 @@ export async function rewindTestPlayer(db: Database, testPlayer: User, count: nu
     db.delete(reservations).where(eq(reservations.userId, testPlayer.id)),
     // Revenu en arrière de son palier, il n'a plus de boss devant lui.
     db.delete(bossTrials).where(eq(bossTrials.userId, testPlayer.id)),
+    db.delete(bossDuels).where(eq(bossDuels.userId, testPlayer.id)),
     db
       .update(users)
       .set({

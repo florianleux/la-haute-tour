@@ -16,11 +16,13 @@ const bodySchema = z.object({
    * Voir specs/anti-triche.md#perte-de-focus.
    */
   source: z.enum(['player', 'focusLoss']).optional(),
+  /** Le tour du duel que le joueur avait sous les yeux. Voir specs/boss-etage2-elements.md. */
+  turn: z.number().int().nonnegative().optional(),
 })
 
 export default defineEventHandler(async (event): Promise<GameState> => {
   const user = await requireAuth(event)
-  const { answer, source } = await readValidatedBody(event, bodySchema.parse)
+  const { answer, source, turn } = await readValidatedBody(event, bodySchema.parse)
 
-  return submitAnswer(useDatabase(), user, answer, new Date(), source)
+  return submitAnswer(useDatabase(), user, answer, new Date(), source, turn)
 })

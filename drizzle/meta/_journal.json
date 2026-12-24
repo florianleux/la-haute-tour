@@ -393,6 +393,13 @@
       "when": 1797340851338,
       "tag": "0055_recovery_last_played",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "6",
+      "when": 1797931580849,
+      "tag": "0056_boss_duels",
+      "breakpoints": true
     }
   ]
 }

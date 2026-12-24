@@ -102,8 +102,9 @@ export interface FloorRules {
   bossHp: number
   /**
    * Le chrono d'une épreuve de boss. Propre au boss dans la spec ; le seul boss
-   * qui existe le fixe à 30 s, et un autre le surchargera par étage, comme
-   * n'importe quelle règle. Voir specs/boss-etage1-drapeaux.md.
+   * des drapeaux le fixe à 30 s, un autre le surcharge par étage, comme
+   * n'importe quelle règle. Au duel, c'est le tour du joueur.
+   * Voir specs/boss-etage1-drapeaux.md.
    */
   bossTrialTimerMs: number
   /**
@@ -111,6 +112,24 @@ export interface FloorRules {
    * 3 vies se décidant en 9 au plus. Voir specs/boss.md#cadre-général.
    */
   bossTrialsPerFight: number
+  /** Les combats contre un boss, au plus : le dernier perdu, il laisse passer. */
+  bossFightCount: number
+  /** Ce qui se joue au milieu de l'arène : les drapeaux de Julien, ou le duel des éléments. */
+  bossGame: 'flags' | 'duel'
+  /**
+   * Combien d'éléments cités à deux font caler le boss du duel, un seuil par
+   * combat. Voir specs/boss-etage2-elements.md.
+   */
+  duelStalls: readonly number[]
+  /** De combien, en plus ou en moins, ce seuil varie d'une manche à l'autre. */
+  duelStallSpread: number
+  /** Le temps que le boss du duel met à répondre, ajouté au chrono du joueur. */
+  duelThinkMs: number
+  /**
+   * La porte du boss est scellée : la tour s'arrête à son pied tant que son boss
+   * n'est pas prêt. Ni clé à poser, ni combat. Voir specs/boss.md#porte-scellée.
+   */
+  doorSealed: boolean
 }
 
 const HOUR_MS = 60 * 60 * 1000
@@ -139,13 +158,28 @@ const DEFAULT_RULES: FloorRules = {
   bossHp: 7,
   bossTrialTimerMs: 30_000,
   bossTrialsPerFight: 10,
+  bossFightCount: 6,
+  bossGame: 'flags',
+  duelStalls: [100, 75, 50],
+  duelStallSpread: 5,
+  duelThinkMs: 2_000,
+  doorSealed: false,
 }
 
 /**
  * Per-floor overrides. Making a floor diverge means adding an entry here and
  * changing nothing else.
  */
-const FLOOR_OVERRIDES: Partial<Record<number, Partial<FloorRules>>> = {}
+const FLOOR_OVERRIDES: Partial<Record<number, Partial<FloorRules>>> = {
+  2: {
+    bossGame: 'duel',
+    bossHp: 3,
+    bossFightCount: 3,
+    bossTrialTimerMs: 15_000,
+    // Le boss de l'étage 2 n'a pas encore son habillage : retirer cette ligne ouvre sa porte.
+    doorSealed: true,
+  },
+}
 
 export function rulesForFloor(floor: number): FloorRules {
   return { ...DEFAULT_RULES, ...FLOOR_OVERRIDES[floor] }

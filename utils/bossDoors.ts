@@ -56,27 +56,41 @@ export interface BossDoorEntry {
   keyholes: [string, string]
 }
 
+const MOON_DOOR: BossDoorEntry = {
+  name: 'Porte de la Lune',
+  keyName: 'la clé de la Lune',
+  image: '/images/boss/1/door-moon.webp',
+  archColor: 'bg-[#1f1c2e]',
+  archCenter: 'origin-[49.9%_74%]',
+  leafBackColor: 'bg-[#0c1f3a]',
+  leaves: ['/images/boss/1/door-moon-left.webp', '/images/boss/1/door-moon-right.webp'],
+  doorway: 'left-[36.2%] top-[19.17%] w-[27.29%] h-[79.35%]',
+  key: '/images/boss/1/door-moon-key.webp',
+  keyItem: {
+    name: 'Clé de la Lune',
+    description: 'Une clé mystérieuse, ornée du motif de la Lune. Reste plus qu\'à trouver une Porte.',
+    image: '/images/key-moon.webp',
+  },
+  keyholes: ['left-[61.6%] top-[48.4%] w-[8.78%]', 'left-[41.2%] top-[48.4%] w-[8.78%]'],
+}
+
 /**
  * Les portes de boss, par étage. Catalogue fixe, écrit dans le code comme les
  * Succès : une nouvelle porte, c'est une illustration et une entrée ici, rien
  * d'autre. Un étage sans entrée n'a pas encore sa porte.
  */
 export const BOSS_DOORS: Readonly<Partial<Record<number, BossDoorEntry>>> = {
-  1: {
-    name: 'Porte de la Lune',
-    keyName: 'la clé de la Lune',
-    image: '/images/boss/1/door-moon.webp',
-    archColor: 'bg-[#1f1c2e]',
-    archCenter: 'origin-[49.9%_74%]',
-    leafBackColor: 'bg-[#0c1f3a]',
-    leaves: ['/images/boss/1/door-moon-left.webp', '/images/boss/1/door-moon-right.webp'],
-    doorway: 'left-[36.2%] top-[19.17%] w-[27.29%] h-[79.35%]',
-    key: '/images/boss/1/door-moon-key.webp',
+  1: MOON_DOOR,
+  // ponytail: les images de la Lune en attendant l'illustration de la Porte de
+  // Véga ; elles passeront alors sous public/images/boss/2/.
+  2: {
+    ...MOON_DOOR,
+    name: 'Porte de Véga',
+    keyName: 'la clé de Véga',
     keyItem: {
-      name: 'Clé de la Lune',
-      description: 'Une clé mystérieuse, ornée du motif de la Lune. Reste plus qu\'à trouver une Porte.',
-      image: '/images/key-moon.webp',
+      ...MOON_DOOR.keyItem,
+      name: 'Clé de Véga',
+      description: 'Une clé mystérieuse, qui brille comme une étoile. Reste plus qu\'à trouver une Porte.',
     },
-    keyholes: ['left-[61.6%] top-[48.4%] w-[8.78%]', 'left-[41.2%] top-[48.4%] w-[8.78%]'],
   },
 }

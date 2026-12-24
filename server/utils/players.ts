@@ -5,6 +5,7 @@ import {
   gifts,
   activeEffects,
   attempts,
+  bossDuels,
   bossKeys,
   deckFloors,
   disputes,
@@ -221,6 +222,7 @@ export async function resetPlayer(db: Database, player: User, now: Date): Promis
     db.delete(activeEffects).where(eq(activeEffects.casterId, player.id)),
     db.delete(recoveryQuestions).where(eq(recoveryQuestions.userId, player.id)),
     db.delete(bossTrials).where(eq(bossTrials.userId, player.id)),
+    db.delete(bossDuels).where(eq(bossDuels.userId, player.id)),
     db.delete(reservations).where(eq(reservations.userId, player.id)),
     db.delete(attempts).where(eq(attempts.userId, player.id)),
     // Tranchées comprises. Voir specs/admin.md#gestion-des-joueurs.

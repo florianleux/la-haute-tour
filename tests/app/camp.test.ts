@@ -44,7 +44,7 @@ describe('la cueillette du Champignon', () => {
 })
 
 describe('porte vue du camp', () => {
-  const door = { unlocked: false, opened: false, hasKey: false, keyHolders: [], spot: 'camp' as const, bossAttemptNumber: 0 }
+  const door = { sealed: false, unlocked: false, opened: false, hasKey: false, keyHolders: [], spot: 'camp' as const, bossAttemptNumber: 0 }
 
   it('dit la clé qui manque', () => {
     expect(campDoorLine(door, 1)).toBe('La Porte de la Lune attend toujours sa clé.')
@@ -53,6 +53,12 @@ describe('porte vue du camp', () => {
   it('dit la porte déverrouillée', () => {
     expect(campDoorLine({ ...door, unlocked: true, keyHolders: ['frodon'] }, 1))
       .toBe('La Porte de la Lune est déverrouillée, tu peux maintenant l\'ouvrir.')
+  })
+
+  // specs/boss.md#porte-scellée
+  it('dit la porte scellée, clé ou pas', () => {
+    expect(campDoorLine({ ...door, sealed: true, hasKey: true }, 2))
+      .toBe('La Porte de Véga est scellée. Son gardien n\'est pas encore prêt, reviens bientôt.')
   })
 
   it('dit « la porte » à un étage qui n a pas encore la sienne', () => {

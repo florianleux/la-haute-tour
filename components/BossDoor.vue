@@ -132,6 +132,8 @@ const props = defineProps<{
   hasKey: boolean
   /** Porte déverrouillée : une clé posée, ou joueur sans équipe. */
   unlocked: boolean
+  /** Porte scellée : la tour s'arrête là pour l'instant, aucune clé ne l'ouvre. */
+  sealed?: boolean
   /** Porte ouverte : le joueur a cliqué « Ouvrir », ses battants sont écartés. */
   opened: boolean
 }>()
@@ -239,14 +241,17 @@ const dialog = computed((): DoorDialog | null => {
   const descend: DialogueAction = { label: 'Redescendre au camp', run: () => emit('descendToCamp') }
   return {
     remark: lockedRemark(),
-    gestures: props.hasKey
+    gestures: props.hasKey && !props.sealed
       ? [{ label: `Utiliser ${props.door.keyName}`, run: () => emit('placeKey') }, descend]
       : [descend],
   }
 })
 
-/** Devant la porte verrouillée : s'il peut poser sa clé, ou attendre sa guilde. */
+/** Devant la porte verrouillée : s'il peut poser sa clé, attendre sa guilde, ou revenir plus tard (scellée). */
 function lockedRemark(): string {
+  if (props.sealed) {
+    return 'Mmmh, cette porte est scellée, et aucune clé n\'y peut rien. Son gardien n\'est pas encore prêt… Je reviendrai bientôt.'
+  }
   return props.hasKey
     ? 'Mmmh, cette porte est verrouillée. Ma clé devrait la faire céder.'
     : 'Mmmh, cette porte est verrouillée, et je n\'ai pas de clé. Je devrais attendre quelqu\'un de ma guilde.'

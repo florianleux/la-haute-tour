@@ -145,18 +145,18 @@ export interface RunningTimer {
 }
 
 /**
- * La question servie, ou l'épreuve de boss servie. Null quand rien ne court, ce
- * qui vaut pour la question que la leçon loot retient : ni envoi au chrono, ni
- * perte de focus.
+ * La question servie, l'épreuve de boss servie, ou le tour du duel. Null quand
+ * rien ne court, ce qui vaut pour la question que la leçon loot retient : ni
+ * envoi au chrono, ni perte de focus.
  */
 export function runningTimer(state: GameState | null): RunningTimer | null {
   if (state?.question?.lootLesson) {
     return null;
   }
-  const trial = state?.boss?.trial;
+  const trial = state?.boss?.trial ?? state?.boss?.duel;
   // L'échéance désigne l'épreuve : fixée à son service, elle ne se répète pas,
   // là où un même drapeau peut revenir d'un combat à l'autre.
-  return state?.question ?? (trial ? { id: trial.expiresAt, expiresAt: trial.expiresAt, focusGraceMs: trial.focusGraceMs } : null);
+  return state?.question ?? (trial?.expiresAt ? { id: trial.expiresAt, expiresAt: trial.expiresAt, focusGraceMs: trial.focusGraceMs } : null);
 }
 
 /**
@@ -257,10 +257,11 @@ export function isAtCampFromDoor(state: GameState | null): boolean {
 
 /**
  * La porte du boss encore verrouillée, devant elle ou au camp : le joueur
- * attend la clé d'un coéquipier. Voir specs/boss.md#attendre-au-camp.
+ * attend la clé d'un coéquipier. Pas une porte scellée : aucune clé ne l'ouvre,
+ * l'attendre relirait l'état pour rien. Voir specs/boss.md#attendre-au-camp.
  */
 export function isDoorLocked(state: GameState | null): boolean {
-  return state?.phase === "bossDoor" && state.door?.unlocked === false;
+  return state?.phase === "bossDoor" && state.door?.unlocked === false && !state.door.sealed;
 }
 
 /**
@@ -394,10 +395,10 @@ export function playView(
   // ou passé, le boss montre d'abord sa relique, dont l'OK franchit le palier.
   // Voir specs/boss.md#récompense.
   if (state.phase === "bossFight" && state.boss) {
-    const { relic, trial } = state.boss;
+    const { relic, trial, duel } = state.boss;
     const revealing = relic !== null && client.relicOf === state.floor;
     const fight = { screen, card: "bossFight", boss: state.boss, relic: revealing ? relic : null } as const;
-    if (trial) {
+    if (trial || duel?.expiresAt) {
       return { ...fight, action: null };
     }
     if (relic && !revealing) {

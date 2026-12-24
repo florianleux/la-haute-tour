@@ -48,6 +48,7 @@ const boss: BossView = {
     answerLabel: 'La Transnistrie',
     submittedAnswer: passed ? 'Moldavie' : 'Transnistrie',
   },
+  duel: null,
   outcome: passed ? 'passed' : 'victory',
   relic: 'JULIEN_CARD',
 }

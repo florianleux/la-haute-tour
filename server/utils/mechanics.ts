@@ -105,9 +105,6 @@ export type BossOutcome = 'victory' | 'defeat' | 'passed'
  */
 export type BossFightState = 'none' | 'running' | BossOutcome
 
-/** Les combats d'un boss, au plus : le dernier perdu, il laisse passer. */
-export const BOSS_FIGHT_COUNT = 6
-
 /**
  * Le boss d'un étage neuf : ni PV, ni combat compté, porte fermée. Ce que le
  * franchissement du palier, la remise à zéro d'un joueur et le recul d'un joueur
@@ -132,7 +129,7 @@ export function bossFightState(user: Pick<User, 'bossHp' | 'lives'>, holdsTrials
   return user.lives > 0 ? 'victory' : 'passed'
 }
 
-/** Le boss battu : vraie victoire, ou passage au 6e combat perdu. Voir specs/boss.md#récompense. */
+/** Le boss battu : vraie victoire, ou passage au dernier combat perdu. Voir specs/boss.md#récompense. */
 export function bossBeaten(outcome: BossOutcome | null): outcome is 'victory' | 'passed' {
   return outcome === 'victory' || outcome === 'passed'
 }
@@ -165,9 +162,9 @@ export function bossDefeat(rules: FloorRules, now: Date): Pick<User, 'bossHp' | 
 }
 
 /**
- * Ce qu'une épreuve jugée change au combat en cours. Juste, le boss perd un PV ;
- * fausse ou expirée, le joueur perd une vie. À zéro vie, la défaite — sauf au
- * dernier combat, où le boss laisse passer : ses PV tombent à zéro, sans
+ * Ce qu'une épreuve jugée, ou une manche de duel finie, change au combat en
+ * cours. Juste (gagnée), le boss perd un PV ; fausse ou expirée (perdue), le
+ * joueur perd une vie. À zéro vie, la défaite — sauf au dernier combat, où le boss laisse passer : ses PV tombent à zéro, sans
  * attente, et « Continuer » franchit le palier comme après une victoire.
  */
 export function judgeTrial(
@@ -187,7 +184,7 @@ export function judgeTrial(
     return { lives }
   }
 
-  return user.bossAttemptNumber >= BOSS_FIGHT_COUNT
+  return user.bossAttemptNumber >= rules.bossFightCount
     ? { lives, bossHp: 0 }
     : { lives, ...bossDefeat(rules, now) }
 }

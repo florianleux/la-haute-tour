@@ -5,20 +5,25 @@ import { BOSS_RELICS } from '../../shared/utils/items'
 import { earnedByPlayStreak, earnedByTrial, unlock } from './achievements'
 import { closeAttempt, soberUp } from './journey'
 import { grantItemWhere, notCarrying } from './items'
-import { BOSS_FIGHT_COUNT, bossBeaten, bossFightOpening, bossFightState, bossOutcome, isExpired, judgeTrial } from './mechanics'
+import { rulesForFloor } from './rules'
+import { duelView, openRound, playTurn, roundWinner } from './duel'
+import { bossBeaten, bossFightOpening, bossFightState, bossOutcome, isExpired, judgeTrial } from './mechanics'
 import { playedToday } from './playedDays'
-import { bossTrials, flags, users } from '../db/schema'
+import { bossDuels, bossTrials, flags, users } from '../db/schema'
+import type { DuelView, Random } from './duel'
 import type { FloorRules } from './rules'
 import type { Database } from '../db/client'
 import type { BossOutcome } from './mechanics'
-import type { BossTrial, Flag, User } from '../db/schema'
+import type { BossDuel, BossTrial, Flag, User } from '../db/schema'
 import type { AchievementId } from '../../shared/utils/achievements'
 import type { ItemId } from '../../shared/utils/items'
 
 /**
  * Le combat de boss : ses épreuves, tirées à l'ouverture et servies une à une,
- * et ce qu'une réponse y coûte. Le reste — vies, attente, rattrapage — est celui
- * de l'ascension : un combat est une tentative de plus (ADR 0006).
+ * et ce qu'une réponse y coûte. À l'étage du duel (`bossGame`), une manche tient
+ * lieu d'épreuve ; ses règles sont dans server/utils/duel.ts. Le reste — vies,
+ * attente, rattrapage — est celui de l'ascension : un combat est une tentative de
+ * plus (ADR 0006).
  * Voir specs/boss.md.
  */
 
@@ -48,6 +53,8 @@ export interface BossView {
   trial: BossTrialView | null
   /** La dernière épreuve jugée, null avant la première. */
   verdict: BossVerdict | null
+  /** Le duel des éléments, à l'étage qui le joue : les épreuves sont alors nulles. */
+  duel: DuelView | null
   /** Le terme du combat, null tant qu'il dure. */
   outcome: BossOutcome | null
   /** La relique que le combat gagné ou passé a laissée au sac, null sinon. */
@@ -61,8 +68,8 @@ export interface BossView {
  * rejoue plutôt que de rester au palier sans combat à ouvrir.
  * ponytail: Julien à tous les étages, tant que les autres boss n'existent pas.
  */
-function fightFlags(user: User) {
-  return eq(flags.bossAttemptNumber, Math.min(user.bossAttemptNumber + 1, BOSS_FIGHT_COUNT))
+function fightFlags(user: User, rules: FloorRules) {
+  return eq(flags.bossAttemptNumber, Math.min(user.bossAttemptNumber + 1, rules.bossFightCount))
 }
 
 /**
@@ -99,8 +106,44 @@ export function servedTrial(trials: HeldTrial[]): HeldTrial | undefined {
   return trials.find(trial => trial.expiresAt !== null && trial.resolvedAt === null)
 }
 
-/** Le combat tel que l'écran le montre. Null hors combat : aucune épreuve tirée. */
-export function bossView(user: User, trials: HeldTrial[], rules: FloorRules): BossView | null {
+/**
+ * Les règles du combat en cours. Des épreuves en main sont des drapeaux : un
+ * combat ouvert à l'étage 2 avant qu'il ne passe au duel se finit sous les règles
+ * de Julien, celles de l'étage 1.
+ */
+export function fightRules(user: User, trials: HeldTrial[]): FloorRules {
+  const rules = rulesForFloor(user.currentFloor)
+  return trials.length && rules.bossGame === 'duel' ? rulesForFloor(1) : rules
+}
+
+function buildDuelQuery(db: Database, userId: number) {
+  return db.select().from(bossDuels).where(eq(bossDuels.userId, userId)).limit(1)
+}
+
+type DuelQuery = ReturnType<typeof buildDuelQuery>
+
+/** Le duel du joueur. Rendue plutôt qu'exécutée, et vide hors combat, comme les épreuves. */
+export function duelQuery(db: Database, userId: number): DuelQuery {
+  return buildDuelQuery(db, userId)
+}
+
+/** Le combat tel que l'écran le montre. Null hors combat : ni épreuve tirée, ni duel ouvert. */
+export function bossView(user: User, trials: HeldTrial[], duel: BossDuel | undefined, rules: FloorRules): BossView | null {
+  if (duel) {
+    const outcome = bossOutcome(bossFightState(user, true))
+
+    return {
+      // Relus dans les manches gagnées, comme dans les épreuves plus bas.
+      hp: rules.bossHp - duel.roundsWon,
+      maxHp: rules.bossHp,
+      trial: null,
+      verdict: null,
+      duel: duelView(duel, user.bossAttemptNumber, rules),
+      outcome,
+      relic: relicOf(user.currentFloor, outcome),
+    }
+  }
+
   if (!trials.length) {
     return null
   }
@@ -125,6 +168,7 @@ export function bossView(user: User, trials: HeldTrial[], rules: FloorRules): Bo
           submittedAnswer: judged.submittedAnswer ?? '',
         }
       : null,
+    duel: null,
     outcome,
     relic: relicOf(user.currentFloor, outcome),
   }
@@ -142,7 +186,8 @@ function relicOf(floor: number, outcome: BossOutcome | null): ItemId | null {
  * Ouvre un combat (voir `bossFightOpening`), et c'est une tentative neuve. Ce qui
  * attendait la prochaine tentative n'est pas ancré : les Sorts n'agissent pas
  * en combat, l'effet attend la tentative d'ascension suivante. Les épreuves sont
- * tirées dans un ordre mélangé, et la première est servie.
+ * tirées dans un ordre mélangé, et la première est servie ; au duel, c'est la
+ * première manche qui s'ouvre.
  *
  * Rend false quand une autre requête vient de l'ouvrir, ou que le boss n'a pas
  * d'épreuves en base. Voir specs/boss.md.
@@ -169,7 +214,7 @@ export async function enterBossFight(db: Database, user: User, rules: FloorRules
     .where(and(
       eq(users.id, user.id),
       eq(users.attemptStartedAt, user.attemptStartedAt),
-      exists(db.select({ one: sql`1` }).from(flags).where(fightFlags(user))),
+      rules.bossGame === 'flags' ? exists(db.select({ one: sql`1` }).from(flags).where(fightFlags(user, rules))) : undefined,
     ))
     .returning({ id: users.id })
 
@@ -182,10 +227,15 @@ export async function enterBossFight(db: Database, user: User, rules: FloorRules
   // vue, ne s'inscrira pas (#36).
   await closeAttempt(db, user, now)
 
+  if (rules.bossGame === 'duel') {
+    await serveRound(db, { ...user, ...opening }, undefined, rules, now)
+    return true
+  }
+
   const drawn = db
     .select({ slug: flags.slug })
     .from(flags)
-    .where(fightFlags(user))
+    .where(fightFlags(user, rules))
     .orderBy(sql`RANDOM()`)
     .limit(rules.bossTrialsPerFight)
     .as('drawn')
@@ -283,11 +333,33 @@ export async function resolveTrial(
     return []
   }
 
+  return engraveJudgement(db, user, { judgement, outcome, played, position: trial.position, correct }, rules, now)
+}
+
+/** Ce qu'une réponse au boss vient de changer, une fois écrit. */
+interface Judged {
+  judgement: ReturnType<typeof judgeTrial>
+  outcome: BossOutcome | null
+  played: ReturnType<typeof playedToday>
+  /** Le rang de l'épreuve, ou de la manche, dans le combat. */
+  position: number
+  /** La réponse était juste. */
+  correct: boolean
+}
+
+/** Grave les succès d'une réponse au boss, et dégrise qui s'en va. Rend ceux qui viennent de tomber. */
+async function engraveJudgement(
+  db: Database,
+  user: User,
+  { judgement, outcome, played, position, correct }: Judged,
+  rules: FloorRules,
+  now: Date,
+): Promise<AchievementId[]> {
   const earned = await unlock(db, user, [
     ...earnedByTrial({
       outcome,
       floor: user.currentFloor,
-      position: trial.position,
+      position,
       bossHp: rules.bossHp,
       bossAttemptNumber: user.bossAttemptNumber,
     }),
@@ -305,4 +377,87 @@ export async function resolveTrial(
   }
 
   return earned
+}
+
+/**
+ * Ouvre une manche du duel, la première ou la suivante. Rien tant que la manche
+ * en cours n'est pas finie. La suivante est gardée sur le tour lu : deux
+ * « Suivant » partis ensemble n'en ouvrent qu'une.
+ */
+export async function serveRound(
+  db: Database,
+  user: User,
+  duel: BossDuel | undefined,
+  rules: FloorRules,
+  now: Date,
+  random: Random = Math.random,
+): Promise<void> {
+  if (duel && duel.roundEnd === null) {
+    return
+  }
+
+  const opened = openRound(duel ?? null, user.bossAttemptNumber, rules, now, random)
+
+  if (duel) {
+    await db.update(bossDuels).set(opened).where(and(eq(bossDuels.userId, user.id), eq(bossDuels.turn, duel.turn)))
+    return
+  }
+
+  // Le combat d'avant est encore là, sa défaite se lisait dessus : son duel, ou
+  // ses drapeaux s'il date d'avant que l'étage ne passe au duel.
+  await db.batch([
+    db.delete(bossTrials).where(eq(bossTrials.userId, user.id)),
+    db.insert(bossDuels).values({ userId: user.id, ...opened }).onConflictDoUpdate({ target: bossDuels.userId, set: opened }),
+  ])
+}
+
+/**
+ * Joue le tour du joueur au duel, et la réplique du boss avec. Une manche finie
+ * se juge comme une épreuve (`judgeTrial`) : gagnée, elle vaut une épreuve juste.
+ *
+ * Gardé comme `resolveTrial` : une seconde réponse partie en même temps ne
+ * trouve plus le tour ouvert, et n'écrit rien. Rend les succès gravés.
+ */
+export async function resolveTurn(
+  db: Database,
+  user: User,
+  duel: BossDuel,
+  answer: string,
+  rules: FloorRules,
+  now: Date,
+  random: Random = Math.random,
+): Promise<AchievementId[]> {
+  const after = playTurn(duel, answer, rules, now, random)
+  const winner = roundWinner(after)
+
+  const stillOpen = and(eq(bossDuels.userId, user.id), eq(bossDuels.turn, duel.turn), isNull(bossDuels.roundEnd))
+  const whileOpen = exists(db.select({ one: sql`1` }).from(bossDuels).where(stillOpen))
+
+  const judgement = winner ? judgeTrial(user, winner === 'player', rules, now) : {}
+  const outcome = winner ? bossOutcome(bossFightState({ ...user, ...judgement }, true)) : null
+  const relic = relicOf(user.currentFloor, outcome)
+  const played = playedToday(user, now)
+  const changes = { ...judgement, ...played }
+
+  const closing = db.update(bossDuels).set(after).where(stillOpen).returning({ turn: bossDuels.turn })
+  // La plupart des tours ne changent rien au joueur : ni vie, ni jour joué.
+  const writes = [
+    ...Object.keys(changes).length
+      ? [db.update(users).set(changes).where(and(eq(users.id, user.id), whileOpen))]
+      : [],
+    ...relic
+      ? [grantItemWhere(db, user.id, relic, now, and(whileOpen, notCarrying(db, user.id, relic)))]
+      : [],
+  ]
+  const [first, ...rest] = [...writes, closing]
+  // Le tour se ferme en dernier : les autres écritures se gardent sur lui.
+  const written = await db.batch([first!, ...rest])
+
+  // Arrivée seconde, la réponse n'a rien joué : rien à graver.
+  if (!(written.at(-1) as { turn: number }[]).length) {
+    return []
+  }
+
+  // Un élément reconnu et neuf est une bonne réponse, qu'il finisse la manche ou non.
+  return engraveJudgement(db, user, { judgement, outcome, played, position: duel.round, correct: winner !== 'boss' }, rules, now)
 }

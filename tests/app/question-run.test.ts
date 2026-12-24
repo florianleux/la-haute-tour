@@ -202,7 +202,7 @@ describe('déroulé d une question', () => {
     function atDoor(door: Partial<DoorView> = {}): GameState {
       return gameState({
         phase: 'bossDoor',
-        door: { unlocked: false, opened: false, hasKey: false, keyHolders: [], spot: 'door', bossAttemptNumber: 0, ...door },
+        door: { sealed: false, unlocked: false, opened: false, hasKey: false, keyHolders: [], spot: 'door', bossAttemptNumber: 0, ...door },
       })
     }
 
@@ -238,7 +238,7 @@ describe('déroulé d une question', () => {
     })
 
     it('plus une fois la porte déverrouillée, ni ailleurs', async () => {
-      for (const state of [atDoor({ unlocked: true }), atDoor({ unlocked: true, spot: 'camp' }), gameState()]) {
+      for (const state of [atDoor({ unlocked: true }), atDoor({ unlocked: true, spot: 'camp' }), atDoor({ sealed: true, spot: 'camp' }), gameState()]) {
         const now = await waitAt(state)
 
         now.value = NOW + DOOR_READ_MS

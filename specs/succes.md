@@ -159,7 +159,7 @@ Voir [`champignon.md`](./champignon.md#succès).
 | Tueur de gardien | Vaincre un boss (vraie victoire, pas le passage automatique) |
 | Perfect ! | Vaincre un boss sans rater une épreuve du combat |
 | First try ! | Vaincre un boss à son premier combat |
-| Solution pacifique | Être laissé passer par un boss, au 6e combat perdu |
+| Solution pacifique | Être laissé passer par un boss, au dernier combat perdu |
 | OUI OUI OUI | Vaincre Julien Le Perse (vraie victoire, pas le passage automatique) |
 | NON NON NON | Perdre un combat contre Julien Le Perse |
 

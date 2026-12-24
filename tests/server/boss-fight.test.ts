@@ -179,7 +179,7 @@ describe('combat de boss', () => {
     it('reste verrouillée pour le joueur en équipe : ni « Ouvrir », ni « Entrer »', async () => {
       await set({ team: 'TLM' })
 
-      expect((await open()).door).toEqual({ unlocked: false, opened: false, hasKey: false, keyHolders: [], spot: 'door', bossAttemptNumber: 0 })
+      expect((await open()).door).toEqual({ sealed: false, unlocked: false, opened: false, hasKey: false, keyHolders: [], spot: 'door', bossAttemptNumber: 0 })
       expect((await enter()).phase).toBe('bossDoor')
       expect(await db.select().from(bossTrials)).toHaveLength(0)
     })
@@ -219,7 +219,7 @@ describe('combat de boss', () => {
       it('pose sa clé : la porte se déverrouille pour l\'équipe, « Ouvrir » tout de suite', async () => {
         const state = await place()
 
-        expect(state.door).toEqual({ unlocked: true, opened: false, hasKey: false, keyHolders: ['gandalf'], spot: 'door', bossAttemptNumber: 0 })
+        expect(state.door).toEqual({ sealed: false, unlocked: true, opened: false, hasKey: false, keyHolders: ['gandalf'], spot: 'door', bossAttemptNumber: 0 })
         expect((await open()).door).toMatchObject({ opened: true })
       })
 
@@ -227,7 +227,7 @@ describe('combat de boss', () => {
         await db.delete(bossKeys)
         await teammate('frodon')
 
-        expect((await readGameState(db, await reload(), tick())).door).toEqual({ unlocked: true, opened: false, hasKey: false, keyHolders: ['frodon'], spot: 'door', bossAttemptNumber: 0 })
+        expect((await readGameState(db, await reload(), tick())).door).toEqual({ sealed: false, unlocked: true, opened: false, hasKey: false, keyHolders: ['frodon'], spot: 'door', bossAttemptNumber: 0 })
       })
 
       it('laisse sa clé stockée, sans effet, devant une porte déjà déverrouillée', async () => {

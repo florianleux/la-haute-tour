@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { installAppGlobals, testUser } from '../helpers/app'
 import type { GameState } from '../../server/utils/game'
 
-const { serve, answerWith, breakNetwork, signIn, cached, payloadOf, calls, reset } = installAppGlobals()
+const { serve, answerWith, breakNetwork, signIn, cached, payloadOf, calls, lastBody, reset } = installAppGlobals()
 
 const { GAME_STATE_KEY } = await import('../../composables/useGameState')
 const { JUDGING_MS, usePlay } = await import('../../composables/usePlay')
@@ -82,6 +82,17 @@ describe('actions du joueur', () => {
 
     expect(calls()).toEqual(['fetch POST /api/game/answer'])
     expect((cached(GAME_STATE_KEY) as GameState).verdict).toMatchObject({ correct: true })
+  })
+
+  it('envoie avec la réponse le tour du duel affiché, le même quand le réseau la refuse', async () => {
+    serve(GAME_STATE_KEY, { ...served, question: null, phase: 'bossFight', boss: { duel: { turn: 4 } } })
+    breakNetwork()
+    const { answer } = usePlay()
+
+    await answer('fer')
+    await answer('fer')
+
+    expect(lastBody()).toEqual({ answer: 'fer', source: 'player', turn: 4 })
   })
 
   it('signale une action refusée et ne touche pas à l état', async () => {

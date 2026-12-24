@@ -41,10 +41,17 @@ describe('jeu de règles', () => {
     })
   })
 
-  it('applique les mêmes règles à chaque étage', () => {
+  it('applique les mêmes règles à chaque étage, sauf au boss de l étage 2', () => {
+    const { bossGame, bossHp, bossFightCount, bossTrialTimerMs, doorSealed } = rules
+
     for (let floor = 1; floor <= FLOOR_COUNT; floor++) {
-      expect(rulesForFloor(floor)).toEqual(rules)
+      expect({ ...rulesForFloor(floor), ...floor === 2 && { bossGame, bossHp, bossFightCount, bossTrialTimerMs, doorSealed } }).toEqual(rules)
     }
+  })
+
+  // specs/boss-etage2-elements.md
+  it('joue un duel en 3 PV et 3 combats à l étage 2, porte scellée', () => {
+    expect(rulesForFloor(2)).toMatchObject({ bossGame: 'duel', bossHp: 3, bossFightCount: 3, bossTrialTimerMs: 15_000, doorSealed: true })
   })
 })
 

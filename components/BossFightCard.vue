@@ -8,8 +8,23 @@
     :lives="lives"
     :max-lives="maxLives"
   >
+    <BossDuel
+      v-if="boss.duel"
+      :duel="boss.duel"
+      :outcome="boss.outcome"
+      :seconds-left="secondsLeft"
+      :model-value="modelValue"
+      :intoxicated="intoxicated"
+      :colors="stage.intro?.windowColors"
+      :action-label="ended || defeated ? null : action?.label ?? null"
+      :busy="submitting || advancing"
+      :motion="submitting ? 'judging' : advancing ? 'leaving' : undefined"
+      @update:model-value="emit('update:modelValue', $event)"
+      @submit="emit('submit')"
+      @advance="emit('advance')"
+    />
     <BossFlagTrial
-      v-if="shown"
+      v-else-if="shown"
       :image="shown.image"
       :seconds-left="secondsLeft"
       :verdict="boss.trial ? null : boss.verdict"
@@ -58,7 +73,8 @@
 </template>
 
 <script setup lang="ts">
-// L'écran du combat de boss : l'arène (BossArena), l'épreuve servie au milieu.
+// L'écran du combat de boss : l'arène (BossArena), l'épreuve servie au milieu —
+// un drapeau, ou le duel des éléments.
 // Tout vient de l'état servi — PV, vies, épreuve, verdict — et rien n'y est
 // jugé : la réponse part au serveur. Voir specs/boss.md.
 import { bossBeaten } from '~~/server/utils/mechanics'

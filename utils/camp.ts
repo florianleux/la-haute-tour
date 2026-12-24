@@ -51,12 +51,16 @@ export function campObjects({ team, volumen, spellbook, mushroom }: CampContents
 
 /**
  * Ce que le poster du camp dit de la porte dont le joueur est redescendu,
- * nommée au catalogue des portes : la clé qu'elle attend, ou la porte
- * déverrouillée. Les noms des poseurs (`keyHolders`) ne s'affichent pas
+ * nommée au catalogue des portes : la clé qu'elle attend, la porte
+ * déverrouillée, ou scellée. Les noms des poseurs (`keyHolders`) ne s'affichent pas
  * encore, comme sur la porte. Voir specs/boss.md#attendre-au-camp.
  */
 export function campDoorLine(door: DoorView, floor: number): string {
   const name = BOSS_DOORS[floor] ? `La ${BOSS_DOORS[floor].name}` : 'La porte'
+
+  if (door.sealed) {
+    return `${name} est scellée. Son gardien n'est pas encore prêt, reviens bientôt.`
+  }
 
   if (door.unlocked) {
     return `${name} est déverrouillée, tu peux maintenant l'ouvrir.`

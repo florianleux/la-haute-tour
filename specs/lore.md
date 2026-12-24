@@ -75,6 +75,12 @@ Document de travail. Bribes posées par Flo, mises en forme et développées par
 - **Relique** (voir [`boss.md`](./boss.md#récompense)) : ses **fiches** d'animateur.
 - Pas encore fixés : le décor de la Porte de la Lune (avec les illustrations), et pourquoi ses épreuves sont des drapeaux.
 
+### Étage 2 — à nommer
+
+- Le boss de l'étage 2 (Lune), derrière la **Porte de Véga**, scellée tant qu'il n'est pas prêt. Son combat est un [duel d'éléments chimiques](./boss-etage2-elements.md).
+- **Caractère** : il observe le joueur, repère ses habitudes et les commente, moqueur.
+- Pas encore fixés : son nom, son allure, son introduction, sa relique, et le décor de sa porte.
+
 ## Points encore à spécifier
 
 - Détails du déclin de la culture (volontairement laissé flou).

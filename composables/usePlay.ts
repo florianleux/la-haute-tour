@@ -70,7 +70,7 @@ export function usePlay(): Play {
    * Un coup du joueur : le serveur rend l'état d'après, la page l'affiche —
    * pas avant `hold` ms, le temps que l'animation du geste aille à son terme.
    */
-  async function move(url: string, body?: Record<string, string>, hold = 0): Promise<void> {
+  async function move(url: string, body?: Record<string, string | number | undefined>, hold = 0): Promise<void> {
     await send(async () => {
       const [state] = await Promise.all([
         $fetch<GameState>(url, { method: 'POST', body, ...serverClockHooks() }),
@@ -87,7 +87,9 @@ export function usePlay(): Play {
 
   return {
     next: () => move('/api/game/next'),
-    answer: (text, source = 'player') => move('/api/game/answer', { answer: text, source }, judgingHold()),
+    // Le tour du duel affiché part avec la réponse : renvoyée après une coupure,
+    // elle ne compte pas pour le tour d'après.
+    answer: (text, source = 'player') => move('/api/game/answer', { answer: text, source, turn: view.value?.boss?.duel?.turn }, judgingHold()),
     skipCooldown: () => move('/api/game/skip-cooldown'),
     openChest: () => move('/api/game/chest'),
     placeKey: () => move('/api/game/door/key'),
