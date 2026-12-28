@@ -2,6 +2,13 @@
   command = "pnpm build"
   publish = "dist"
 
+# La prod migre sa base avant chaque mise en ligne : une migration oubliée (0056,
+# décembre 2026) rendait toutes les parties illisibles. Après le build, pour
+# qu'un code qui ne compile pas ne touche pas à la base. Une migration en échec
+# arrête le déploiement et l'ancienne version reste en ligne.
+[context.production]
+  command = "pnpm build && pnpm db:migrate:prod"
+
 # Les images gardent leur nom quand on les remplace : le navigateur doit donc
 # redemander à chaque visite si elles ont changé. Netlify répond par l'ETag — un
 # 304 sans contenu quand rien n'a bougé, la nouvelle image sinon. Un `max-age`

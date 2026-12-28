@@ -114,7 +114,8 @@ Pourquoi : sans cette table, chacun retraduit à sa façon et le même concept f
 - Schema Drizzle unique, migrations (`drizzle-kit generate` puis `migrate`) appliquées identiquement en local et en prod.
 - Env vars : `DATABASE_URL=file:./local.db` en local ; `TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN` en prod (Netlify env vars). Les deux peuvent cohabiter dans le `.env` du poste : `DATABASE_URL` gagne, donc `pnpm dev` reste toujours sur la base locale.
 - `pnpm db:migrate` migre le local, `pnpm db:migrate:prod` la prod (il vide `DATABASE_URL` pour laisser passer Turso). Viser la prod est un geste nommé, jamais un défaut.
-- Migrations prod lancées manuellement, dans la foulée du push, tant que le projet est solo — à automatiser (hook de build Netlify) seulement si ça devient pénible.
+- Migrations prod lancées par le build Netlify de production, après `pnpm build` et avant la mise en ligne (`netlify.toml`). Si l'une échoue, le déploiement s'arrête et l'ancienne version reste en ligne. `pnpm db:migrate:prod` reste là pour le faire à la main.
+- L'ancienne version tourne encore sur la base migrée, le temps de la mise en ligne : une migration ajoute. Supprimer ou renommer une colonne se fait dans un déploiement suivant, quand plus aucun code ne la lit.
 - `pnpm db:simulate-load` rejoue le vrai code du jeu sur une base en mémoire et compte ce que Turso facturerait (lignes lues, écrites, stockage). Voir [`docs/revue-du-budget-turso.md`](docs/revue-du-budget-turso.md).
 
 ## CI/CD
