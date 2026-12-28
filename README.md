@@ -77,7 +77,6 @@ sqlite3 local.db "UPDATE users SET is_admin = 1 WHERE discord_id = '123456789';"
 | `pnpm lint` | ESLint. |
 | `pnpm test` | Vitest. |
 | `pnpm db:generate` | Génère une migration depuis `server/db/schema.ts`. |
-| `pnpm db:migrate` | Applique les migrations à la base locale. |
-| `pnpm db:migrate:prod` | Applique les migrations à Turso. Le build Netlify de production le lance avant chaque mise en ligne. |
+| `pnpm db:migrate` | Applique les migrations (local ou Turso selon l'env). |
 
 </details>
