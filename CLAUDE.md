@@ -114,14 +114,15 @@ Pourquoi : sans cette table, chacun retraduit à sa façon et le même concept f
 - Schema Drizzle unique, migrations (`drizzle-kit generate` puis `migrate`) appliquées identiquement en local et en prod.
 - Env vars : `DATABASE_URL=file:./local.db` en local ; `TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN` en prod (Netlify env vars). Les deux peuvent cohabiter dans le `.env` du poste : `DATABASE_URL` gagne, donc `pnpm dev` reste toujours sur la base locale.
 - `pnpm db:migrate` migre le local, `pnpm db:migrate:prod` la prod (il vide `DATABASE_URL` pour laisser passer Turso). Viser la prod est un geste nommé, jamais un défaut.
-- Migrations prod lancées manuellement, dans la foulée du push, tant que le projet est solo — à automatiser (hook de build Netlify) seulement si ça devient pénible.
+- Migrations prod lancées par le build Netlify de production, après `pnpm build` et avant la mise en ligne (`netlify.toml`). Si l'une échoue, le déploiement s'arrête et l'ancienne version reste en ligne. `pnpm db:migrate:prod` reste là pour le faire à la main.
+- L'ancienne version tourne encore sur la base migrée, le temps de la mise en ligne : une migration ajoute. Supprimer ou renommer une colonne se fait dans un déploiement suivant, quand plus aucun code ne la lit.
 - `pnpm db:simulate-load` rejoue le vrai code du jeu sur une base en mémoire et compte ce que Turso facturerait (lignes lues, écrites, stockage). Voir [`docs/revue-du-budget-turso.md`](docs/revue-du-budget-turso.md).
 
 ## CI/CD
 
 - GitHub Actions sur push/PR : install → typecheck (`nuxi typecheck`) → lint → `vitest run` → `nuxt build`. Pas de deploy dans Actions.
 - Le build est dans la CI parce qu'il attrape ce que les trois autres ne voient pas : un composant Vue vide passe typecheck **et** lint, une page renommée ne casse aucun test, et une route attrape-tout qui avale `/api/**` ne se voit qu'à l'exécution. Netlify construit de son côté, mais trop tard — l'erreur est déjà sur `main`.
-- Netlify branché directement sur le repo GitHub (pas via Actions) : push sur `main` → prod. Pas de deploy preview sur les PR.
+- Netlify déploie la branche `production` (pas via Actions), jamais `main`. Chaque jour vers 12h07, `.github/workflows/deploy.yml` avance `production` jusqu'à `main` : un push sur `main` part en prod au midi suivant. Un deploy coûte 15 crédits Netlify, aucun si `main` n'a pas bougé. Pour déployer tout de suite : `git push origin main:production`. Pas de deploy preview sur les PR.
 
 ## Setup manuel requis (comptes/credentials tiers, personne d'autre ne peut le faire)
 

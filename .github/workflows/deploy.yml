@@ -1,0 +1,19 @@
+# Netlify déploie la branche production. Ce job l'avance jusqu'à main une fois par jour : 15 crédits par deploy, aucun si main n'a pas bougé.
+name: Deploy
+on:
+  schedule:
+    - cron: "7 12 * * *" # GitHub retarde souvent les crons réglés à l'heure pile
+      timezone: "Europe/Paris"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REF: repos/${{ github.repository }}/git
+    steps:
+      - run: |
+          live=$(gh api "$REF/ref/heads/production" -q .object.sha)
+          [ "$live" = "$GITHUB_SHA" ] || gh api -X PATCH "$REF/refs/heads/production" -f sha="$GITHUB_SHA"
