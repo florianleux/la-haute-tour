@@ -122,7 +122,7 @@ Pourquoi : sans cette table, chacun retraduit à sa façon et le même concept f
 
 - GitHub Actions sur push/PR : install → typecheck (`nuxi typecheck`) → lint → `vitest run` → `nuxt build`. Pas de deploy dans Actions.
 - Le build est dans la CI parce qu'il attrape ce que les trois autres ne voient pas : un composant Vue vide passe typecheck **et** lint, une page renommée ne casse aucun test, et une route attrape-tout qui avale `/api/**` ne se voit qu'à l'exécution. Netlify construit de son côté, mais trop tard — l'erreur est déjà sur `main`.
-- Netlify déploie la branche `production` (pas via Actions), jamais `main`. Chaque jour vers 12h07, `.github/workflows/deploy.yml` avance `production` jusqu'à `main` : un push sur `main` part en prod au midi suivant. Un deploy coûte 15 crédits Netlify, aucun si `main` n'a pas bougé. Pour déployer tout de suite : `git push origin main:production`. Pas de deploy preview sur les PR.
+- Netlify déploie la branche `production` (pas via Actions), jamais `main`. Chaque jour vers 12h07, `.github/workflows/deploy.yml` avance `production` jusqu'à `main` : un push sur `main` part en prod au midi suivant. Un deploy coûte 15 crédits Netlify, aucun si `main` n'a pas bougé. Pour déployer tout de suite : `git push origin main:production`. Un deploy de midi qui échoue, ou que Netlify ignore faute de crédits, n'est pas retenté tant que `main` ne bouge pas : cliquer sur « Trigger deploy » dans Netlify. Pas de deploy preview sur les PR.
 
 ## Setup manuel requis (comptes/credentials tiers, personne d'autre ne peut le faire)
 
